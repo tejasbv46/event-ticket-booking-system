@@ -19,17 +19,25 @@ A full-stack **Event Ticket Booking System** built using strict **Test-Driven De
 - **Transactional Ticket Booking & Cancellation**
   - Whole-number ticket validation (`>= 1`, `<= availableSeats`), past-event booking prevention, and booking-time `totalPrice` snapshots in **INR (`₹`)** using `Decimal(10, 2)` and Indian locale formatting (`en-IN`, `INR`).
   - Concurrent overselling protection using PostgreSQL transactions (`ReadCommitted`) and `SELECT ... FOR UPDATE` row-level locks.
-  - Owner-only booking cancellation prior to event start time, preserving cancelled records (`status = CANCELLED`, `cancelledAt`) while atomically restoring seats and blocking duplicate cancellations.
+  - Owner-only booking cancellation prior to event start time, preserving cancelled records (`status = CANCELLED`, `cancelledAt`), atomically restoring seats, invalidating associated `ACTIVE` QR tickets, and blocking cancellation (`409`) if any ticket has already been `USED`.
+- **Organizer Analytics Dashboard (`ADMIN` Only)**
+  - Real-time PostgreSQL aggregations inside `RepeatableRead` transactions (`overview`, `revenue`, `events`, `bookings`) using booking-time price snapshots.
+  - Clearly distinguishes **Gross Booking Value** from **Net Confirmed Booking Value** (excluding cancelled bookings; not representing settled cash payments).
+  - Interactive date-range and daily/monthly granularity filters, 6 INR KPI cards, Revenue Over Time chart, Tickets Sold Per Event, Most Popular Events ranking, Confirmed vs. Cancelled booking breakdown, and Event Capacity Utilization bars.
+- **QR-Based Digital Ticket Generation & Admin Verification**
+  - Generates one cryptographically secure random token (`crypto.randomBytes(32)`) per purchased ticket inside the booking transaction; stores **only** `SHA-256` `tokenHash` in PostgreSQL and never exposes hashes to the frontend.
+  - Owner-only **My Digital Tickets** (`/tickets`) view with individual `TKT-...` passes, `QRCodeSVG` rendering, status filters (`ACTIVE`, `USED`, `INVALIDATED`), and rate-limited + audit-logged owner token reissue (`POST /api/tickets/:id/reissue`).
+  - Admin-only **QR Verification Scanner** (`/admin/scanner`) using browser camera (`html5-qrcode`) with manual token fallback, configurable check-in window (`6h` before to `24h` after `dateTime`), `SELECT ... FOR UPDATE` concurrency protection against duplicate check-ins, and live **Ticket Verification History** table.
 - **Responsive React 19 SPA**
-  - 7 dedicated views: Registration, Login, Events Dashboard, Event Details, My Bookings, Admin Dashboard, and Create/Edit Event form.
+  - Dedicated views for Registration, Login, Events Dashboard (bespoke event posters, quick category filter pills, multi-criteria search), Event Details (hero poster banner, metadata card, BookMyShow-style `− 1 +` ticket stepper), My Bookings, My Digital Tickets, Admin Dashboard & Analytics, Admin QR Scanner, and Create/Edit Event form.
   - Live total calculation, disabled controls for sold-out or already-started events, confirmation dialogs, toast notifications, loading/empty/error states, and mobile navigation.
 
 ---
 
 ## Technology Stack
 
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, Axios, React Hook Form, Zod, Lucide React
-- **Backend**: Node.js, TypeScript, Express 5, Zod, `bcrypt`, `jsonwebtoken`
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, Axios, React Hook Form, Zod, Lucide React, `qrcode.react`, `html5-qrcode`
+- **Backend**: Node.js, TypeScript, Express 5, Zod, `bcrypt`, `jsonwebtoken`, `express-rate-limit`
 - **Database**: PostgreSQL 18, Prisma ORM 6
 - **Testing**: Vitest, Supertest, React Testing Library, `jsdom`
 
@@ -73,11 +81,13 @@ TDD Kata Event Ticket Booking System/
 
 ## Database Schema
 
-Three relational tables with foreign-key restrictions (`onDelete: Restrict`) and PostgreSQL `CHECK` constraints (`available_seats >= 0`, `ticket_price >= 0`, `tickets > 0`, `total_price >= 0`):
+Five relational tables with foreign-key restrictions (`onDelete: Restrict` on domain tables) and PostgreSQL `CHECK` constraints (`available_seats >= 0`, `ticket_price >= 0`, `tickets > 0`, `total_price >= 0`):
 
 - **`users`**: `id` (UUID PK), `name`, `email` (unique), `password_hash`, `role` (`USER` | `ADMIN`), `created_at`, `updated_at`
-- **`events`**: `id` (UUID PK), `event_code` (unique), `name`, `venue`, `category`, `date_time`, `ticket_price` (`DECIMAL(10,2)`), `available_seats` (`INT`), `created_at`, `updated_at`
+- **`events`**: `id` (UUID PK), `event_code` (unique), `name`, `venue`, `category`, `date_time`, `ticket_price` (`DECIMAL(10,2)`), `available_seats` (`INT`), `image_url`, `created_at`, `updated_at`
 - **`bookings`**: `id` (UUID PK), `user_id` (FK -> `users.id`), `event_id` (FK -> `events.id`), `tickets`, `total_price` (`DECIMAL(10,2)` snapshot), `status` (`CONFIRMED` | `CANCELLED`), `booked_at`, `cancelled_at`
+- **`tickets`**: `id` (UUID PK), `ticket_code` (unique), `booking_id` (FK -> `bookings.id`), `event_id` (FK -> `events.id`), `user_id` (FK -> `users.id`), `token_hash` (unique SHA-256), `status` (`ACTIVE` | `USED` | `INVALIDATED`), `issued_at`, `used_at`, `checked_in_by_id` (FK -> `users.id`), `created_at`, `updated_at`
+- **`audit_logs`**: `id` (UUID PK), `action`, `actor_user_id` (FK -> `users.id`), `entity_type`, `entity_id`, `metadata` (`JSONB`), `created_at`
 
 ---
 
@@ -98,7 +108,23 @@ All `/api/events*` and `/api/bookings*` endpoints require `Authorization: Bearer
 | `POST` | `/api/events/:id/add-seats` | `ADMIN` | Atomically add seats (`{ "seats": 50 }`) |
 | `POST` | `/api/events/:id/book` | Authenticated | Book tickets atomically (`{ "tickets": 2 }`) using `SELECT ... FOR UPDATE` |
 | `GET` | `/api/bookings/me` | Authenticated | List logged-in user's bookings with event details |
-| `POST` | `/api/bookings/:id/cancel` | Booking Owner | Cancel confirmed booking before event start & restore seats |
+| `POST` | `/api/bookings/:id/cancel` | Booking Owner | Cancel confirmed booking before event start & restore seats (rejects `409` if any ticket is `USED`) |
+| `GET` | `/api/tickets/me` | Authenticated | List user's individual digital tickets (omits `tokenHash`) |
+| `POST` | `/api/tickets/:id/reissue` | Ticket Owner | Atomically rotate QR token & hash for an `ACTIVE` ticket (rate-limited + audit-logged) |
+| `GET` | `/api/admin/analytics/overview` | `ADMIN` | Overview counts & gross vs. net confirmed booking value snapshots |
+| `GET` | `/api/admin/analytics/revenue` | `ADMIN` | Daily/monthly revenue time-series with `startDate`/`endDate` filters |
+| `GET` | `/api/admin/analytics/events` | `ADMIN` | Per-event sales, capacity utilization %, and popular events ranking |
+| `GET` | `/api/admin/analytics/bookings` | `ADMIN` | Confirmed vs. cancelled booking & ticket breakdown |
+| `POST` | `/api/admin/tickets/verify` | `ADMIN` | Verify & check in QR token atomically (`FOR UPDATE`, check-in window & concurrency guard) |
+| `GET` | `/api/admin/tickets/history` | `ADMIN` | View ticket check-in history with attendee and verifying admin details |
+
+---
+
+## Using the QR Scanner & Check-In Workflow
+
+1. **Booking & Digital Tickets (User)**: Booking `N` seats creates `N` individual `ACTIVE` digital tickets (`TKT-...`). View QR passes on **My Tickets** (`/tickets`); when logging in from another device, click **Reissue QR Pass** to atomically rotate the token and invalidate any previous QR code.
+2. **Venue Check-In (Admin)**: Navigate to **Scanner** (`/admin/scanner`) as an `ADMIN`, click **Start Camera Scanner** (allowing browser camera permission) or enter a token in **Manual Token Verification**.
+3. **Validity & Concurrency**: Check-in is allowed from `TICKET_CHECKIN_EARLY_HOURS` (default `6` hours) before `event.dateTime` until `TICKET_CHECKIN_LATE_HOURS` (default `24` hours) after `event.dateTime`. Concurrent scans use PostgreSQL `FOR UPDATE` row locking so only the first scan returns `SUCCESS` (`200`) and duplicates receive `ALREADY_USED` (`409`).
 
 ---
 
@@ -161,16 +187,16 @@ Frontend runs at `http://localhost:5173`. For production: `npm run build` then `
 Run the full backend suite (real PostgreSQL `event_booking_test`) and frontend suite (`jsdom` + React Testing Library):
 
 ```powershell
-# Backend (71/71 tests passing)
+# Backend (93/93 tests passing)
 cd backend
 npm test
 
-# Frontend (15/15 tests passing)
+# Frontend (23/23 tests passing)
 cd frontend
 npm test
 ```
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`86/86` total tests passing).
+See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`116/116` total tests passing).
 
 ---
 
@@ -178,8 +204,8 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`86/86` total
 
 Automated via GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) on every push and pull request to `main`:
 
-- **`backend-ci`**: Spins up PostgreSQL 16, runs `npm ci`, generates Prisma Client, applies migrations (`prisma migrate deploy`), compiles TypeScript (`npm run build`), runs all 71 unit + PostgreSQL integration tests, and uploads the `backend-dist` artifact.
-- **`frontend-ci`**: Runs in parallel to install dependencies (`npm ci`), execute all 15 React Testing Library tests, build the Vite production bundle (`npm run build`), and upload the `frontend-dist` artifact.
+- **`backend-ci`**: Spins up PostgreSQL 16, runs `npm ci`, generates Prisma Client, applies migrations (`prisma migrate deploy`), compiles TypeScript (`npm run build`), runs all 93 unit + PostgreSQL integration tests, and uploads the `backend-dist` artifact.
+- **`frontend-ci`**: Runs in parallel to install dependencies (`npm ci`), execute all 23 React Testing Library tests, build the Vite production bundle (`npm run build`), and upload the `frontend-dist` artifact.
 - **`cd-delivery-gate`**: Runs after both CI jobs succeed on `main` to verify both packaged release artifacts (`server.js` and `index.html`) for deployment.
 
 ---
