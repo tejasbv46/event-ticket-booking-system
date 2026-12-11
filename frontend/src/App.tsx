@@ -5,11 +5,13 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { AdminScannerPage } from './pages/AdminScannerPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { EventFormPage } from './pages/EventFormPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
+import { MyTicketsPage } from './pages/MyTicketsPage';
 import { RegisterPage } from './pages/RegisterPage';
 
 export function AppRoutes() {
@@ -25,10 +27,12 @@ export function AppRoutes() {
             <Route path="/events" element={<EventsDashboardPage />} />
             <Route path="/events/:id" element={<EventDetailsPage />} />
             <Route path="/bookings" element={<MyBookingsPage />} />
+            <Route path="/tickets" element={<MyTicketsPage />} />
           </Route>
 
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<AdminDashboardPage />} />
+            <Route path="/admin/scanner" element={<AdminScannerPage />} />
             <Route path="/admin/events/new" element={<EventFormPage />} />
             <Route path="/admin/events/:id/edit" element={<EventFormPage />} />
           </Route>

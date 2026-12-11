@@ -1,4 +1,4 @@
-import { Calendar, LogOut, Menu, ShieldCheck, Ticket, X } from 'lucide-react';
+import { Calendar, LogOut, Menu, QrCode, ShieldCheck, Ticket, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -52,13 +52,27 @@ export function Navbar() {
                   My Bookings
                 </span>
               </NavLink>
+              <NavLink to="/tickets" className={navLinkClass}>
+                <span className="inline-flex items-center gap-1.5">
+                  <QrCode className="h-4 w-4" />
+                  My Tickets
+                </span>
+              </NavLink>
               {isAdmin ? (
-                <NavLink to="/admin" className={navLinkClass}>
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4" />
-                    Admin
-                  </span>
-                </NavLink>
+                <>
+                  <NavLink to="/admin" end className={navLinkClass}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4" />
+                      Admin
+                    </span>
+                  </NavLink>
+                  <NavLink to="/admin/scanner" className={navLinkClass}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <QrCode className="h-4 w-4" />
+                      Scanner
+                    </span>
+                  </NavLink>
+                </>
               ) : null}
             </>
           ) : (
@@ -128,10 +142,22 @@ export function Navbar() {
               <NavLink to="/bookings" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 My Bookings
               </NavLink>
+              <NavLink to="/tickets" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                My Tickets
+              </NavLink>
               {isAdmin ? (
-                <NavLink to="/admin" className={navLinkClass} onClick={() => setMobileOpen(false)}>
-                  Admin Dashboard
-                </NavLink>
+                <>
+                  <NavLink to="/admin" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                    Admin Dashboard
+                  </NavLink>
+                  <NavLink
+                    to="/admin/scanner"
+                    className={navLinkClass}
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    QR Scanner
+                  </NavLink>
+                </>
               ) : null}
               <button
                 type="button"
