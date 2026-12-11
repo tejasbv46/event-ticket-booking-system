@@ -167,4 +167,39 @@ describe('POST /api/events', () => {
       expect(res.status).toBe(400);
     }
   });
+
+  it('persists optional event poster imageUrl and rejects invalid imageUrl formats', async () => {
+    const { token } = await createTestUserWithToken('ADMIN');
+
+    const okRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        eventCode: 'POSTER-01',
+        name: 'Indie Concert Night',
+        venue: 'Whitefield Arena',
+        category: 'concert',
+        dateTime: futureIso(),
+        ticketPrice: 1499,
+        availableSeats: 50,
+        imageUrl: '/posters/indie-acoustic.jpg',
+      });
+    expect(okRes.status).toBe(201);
+    expect(okRes.body.event.imageUrl).toBe('/posters/indie-acoustic.jpg');
+
+    const badRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        eventCode: 'POSTER-02',
+        name: 'Bad Poster Event',
+        venue: 'Arena',
+        category: 'concert',
+        dateTime: futureIso(),
+        ticketPrice: 999,
+        availableSeats: 50,
+        imageUrl: 'javascript:alert(1)',
+      });
+    expect(badRes.status).toBe(400);
+  });
 });
