@@ -2,6 +2,10 @@ import { BookingStatus, Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { BookingDto, toBookingDto } from '../types/booking.types';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../utils/errors';
+import {
+  invalidateTicketsForCancelledBooking,
+  issueTicketsForBooking,
+} from './ticket.service';
 
 interface LockedEventRow {
   id: string;
@@ -86,7 +90,14 @@ export async function bookEventTickets(
         },
       });
 
-      return toBookingDto(booking);
+      const issuedTickets = await issueTicketsForBooking(tx, {
+        bookingId: booking.id,
+        eventId,
+        userId,
+        count: tickets,
+      });
+
+      return toBookingDto(booking, issuedTickets);
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
@@ -104,7 +115,7 @@ export async function getUserBookings(userId: string): Promise<BookingDto[]> {
     orderBy: { bookedAt: 'desc' },
   });
 
-  return bookings.map(toBookingDto);
+  return bookings.map((booking) => toBookingDto(booking));
 }
 
 /**
@@ -140,6 +151,11 @@ export async function cancelUserBooking(userId: string, bookingId: string): Prom
       if (new Date(event.date_time) <= new Date()) {
         throw new BadRequestError('Cannot cancel booking after the event has started');
       }
+
+      await invalidateTicketsForCancelledBooking(tx, {
+        bookingId,
+        userId,
+      });
 
       const updatedBooking = await tx.booking.update({
         where: { id: bookingId },
