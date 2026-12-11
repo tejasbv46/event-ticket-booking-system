@@ -2,6 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { loginUser, LoginPayload, registerUser, RegisterPayload } from '../api/auth.api';
 import { setUnauthorizedHandler, TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../api/client';
 import { User } from '../types/models';
+import { clearTicketTokenCache } from '../utils/ticketTokenCache';
 
 interface AuthContextValue {
   user: User | null;
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
+    clearTicketTokenCache();
     setToken(null);
     setUser(null);
   }, []);
