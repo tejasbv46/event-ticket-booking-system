@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Ticket, XCircle } from 'lucide-react';
+import { Calendar, MapPin, QrCode, Ticket, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cancelBooking, getMyBookings } from '../api/bookings.api';
@@ -59,12 +59,21 @@ export function MyBookingsPage() {
             View your ticket reservations and cancel eligible upcoming bookings.
           </p>
         </div>
-        <Link
-          to="/events"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 self-start"
-        >
-          Browse Events
-        </Link>
+        <div className="flex items-center gap-2 self-start">
+          <Link
+            to="/tickets"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            <QrCode className="h-4 w-4" />
+            My Digital Tickets
+          </Link>
+          <Link
+            to="/events"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Browse Events
+          </Link>
+        </div>
       </div>
 
       {loading ? (
@@ -158,6 +167,15 @@ export function MyBookingsPage() {
                 </div>
 
                 <div className="flex items-center gap-2 sm:flex-col sm:items-end shrink-0">
+                  {booking.status === 'CONFIRMED' ? (
+                    <Link
+                      to={`/tickets?bookingId=${booking.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                    >
+                      <QrCode className="h-4 w-4" />
+                      View QR Tickets
+                    </Link>
+                  ) : null}
                   {canCancel ? (
                     <button
                       type="button"
