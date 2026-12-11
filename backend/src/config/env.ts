@@ -14,6 +14,10 @@ const envSchema = z.object({
   ADMIN_NAME: z.string().min(1).optional(),
   ADMIN_EMAIL: z.string().email().optional(),
   ADMIN_PASSWORD: z.string().min(8).optional(),
+  TICKET_REISSUE_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900_000),
+  TICKET_REISSUE_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  TICKET_CHECKIN_EARLY_HOURS: z.coerce.number().nonnegative().default(6),
+  TICKET_CHECKIN_LATE_HOURS: z.coerce.number().nonnegative().default(24),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
