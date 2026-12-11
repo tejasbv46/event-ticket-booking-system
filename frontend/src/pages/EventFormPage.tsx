@@ -9,6 +9,7 @@ import { createEvent, listUpcomingEvents, searchEvents, updateEvent } from '../a
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../context/ToastContext';
 import { EventItem } from '../types/models';
+import { POSTER_PRESETS } from '../utils/eventPosters';
 import { toDateTimeLocalInput } from '../utils/format';
 
 const eventFormSchema = z.object({
@@ -22,6 +23,7 @@ const eventFormSchema = z.object({
     .number()
     .int('Available seats must be a whole number')
     .min(0, 'Available seats cannot be negative'),
+  imageUrl: z.string().trim().max(500).optional(),
 });
 
 type EventFormValues = z.infer<typeof eventFormSchema>;
@@ -42,6 +44,8 @@ export function EventFormPage() {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
@@ -54,13 +58,17 @@ export function EventFormPage() {
           dateTime: toDateTimeLocalInput(initialEvent.dateTime),
           ticketPrice: initialEvent.ticketPrice,
           availableSeats: initialEvent.availableSeats,
+          imageUrl: initialEvent.imageUrl ?? '',
         }
       : {
           category: 'concert',
           ticketPrice: 499,
           availableSeats: 100,
+          imageUrl: '',
         },
   });
+
+  const watchedImageUrl = watch('imageUrl') ?? '';
 
   useEffect(() => {
     if (!isEditMode || initialEvent || !id) return;
@@ -89,6 +97,7 @@ export function EventFormPage() {
             dateTime: toDateTimeLocalInput(found.dateTime),
             ticketPrice: found.ticketPrice,
             availableSeats: found.availableSeats,
+            imageUrl: found.imageUrl ?? '',
           });
         }
       } catch (err) {
@@ -114,6 +123,9 @@ export function EventFormPage() {
       dateTime: new Date(values.dateTime).toISOString(),
       ticketPrice: values.ticketPrice,
       availableSeats: values.availableSeats,
+      ...(values.imageUrl && values.imageUrl.trim() !== ''
+        ? { imageUrl: values.imageUrl.trim() }
+        : {}),
     };
 
     try {
@@ -202,9 +214,12 @@ export function EventFormPage() {
                 className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               >
                 <option value="concert">Concert</option>
+                <option value="comedy">Comedy</option>
+                <option value="party">NYE &amp; Party</option>
                 <option value="conference">Conference</option>
                 <option value="sports">Sports</option>
                 <option value="theatre">Theatre</option>
+                <option value="workshop">Workshop</option>
               </select>
               {errors.category ? (
                 <p className="mt-1 text-xs text-rose-600">{errors.category.message}</p>
@@ -292,6 +307,42 @@ export function EventFormPage() {
               {errors.availableSeats ? (
                 <p className="mt-1 text-xs text-rose-600">{errors.availableSeats.message}</p>
               ) : null}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="poster-preset" className="block text-sm font-medium text-slate-700">
+                Poster Artwork Preset (Optional)
+              </label>
+              <select
+                id="poster-preset"
+                value={
+                  POSTER_PRESETS.some((p) => p.url === watchedImageUrl) ? watchedImageUrl : ''
+                }
+                onChange={(e) => setValue('imageUrl', e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              >
+                <option value="">Auto-select by category</option>
+                {POSTER_PRESETS.map((preset) => (
+                  <option key={preset.url} value={preset.url}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="event-image-url" className="block text-sm font-medium text-slate-700">
+                Poster Image URL (Optional)
+              </label>
+              <input
+                id="event-image-url"
+                type="text"
+                {...register('imageUrl')}
+                placeholder="/posters/indie-acoustic.jpg or https://..."
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
             </div>
           </div>
 
