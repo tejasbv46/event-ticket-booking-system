@@ -4,6 +4,8 @@ import { bookEventTickets } from '../api/bookings.api';
 import { getApiErrorMessage } from '../api/client';
 import { BookingItem, EventItem } from '../types/models';
 import { formatCurrency, formatEventDate } from '../utils/format';
+import { saveIssuedTicketTokens } from '../utils/ticketTokenCache';
+import { TicketQuantityStepper } from './TicketQuantityStepper';
 
 interface BookingModalProps {
   event: EventItem | null;
@@ -39,6 +41,7 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
     setSubmitting(true);
     try {
       const booking = await bookEventTickets(event.id, parsedTickets);
+      saveIssuedTicketTokens(booking.issuedTickets);
       onBooked(booking);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Could not complete booking.'));
@@ -90,21 +93,14 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label htmlFor="modal-tickets" className="block text-sm font-medium text-slate-700">
-              Number of Tickets
-            </label>
-            <input
-              id="modal-tickets"
-              type="number"
-              min={1}
-              max={event.availableSeats}
-              step={1}
-              value={ticketsInput}
-              onChange={(e) => setTicketsInput(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-            />
-          </div>
+          <TicketQuantityStepper
+            id="modal-tickets"
+            label="Number of Tickets"
+            value={ticketsInput}
+            max={event.availableSeats}
+            disabled={submitting}
+            onChange={setTicketsInput}
+          />
 
           <div className="flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3">
             <span className="text-sm font-medium text-indigo-900">Total Price</span>
