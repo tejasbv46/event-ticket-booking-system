@@ -10,5 +10,7 @@ export async function resetTestDatabase(): Promise<void> {
     throw new Error('Refusing to reset database outside isolated test environment');
   }
 
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "bookings", "events", "users" RESTART IDENTITY CASCADE');
+  await prisma.$executeRawUnsafe(
+    'TRUNCATE TABLE "audit_logs", "tickets", "bookings", "events", "users" RESTART IDENTITY CASCADE'
+  );
 }
