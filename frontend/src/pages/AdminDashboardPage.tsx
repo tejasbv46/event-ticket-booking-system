@@ -1,9 +1,10 @@
-import { Edit3, Plus, PlusCircle, ShieldCheck, Trash2 } from 'lucide-react';
+import { Edit3, Plus, PlusCircle, QrCode, ShieldCheck, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getApiErrorMessage } from '../api/client';
 import { deleteEvent, listUpcomingEvents } from '../api/events.api';
 import { AddSeatsModal } from '../components/AddSeatsModal';
+import { OrganizerAnalyticsSection } from '../components/analytics/OrganizerAnalyticsSection';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -19,6 +20,7 @@ export function AdminDashboardPage() {
   const [seatTarget, setSeatTarget] = useState<EventItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [analyticsRefreshKey, setAnalyticsRefreshKey] = useState(0);
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -40,6 +42,7 @@ export function AdminDashboardPage() {
   const handleSeatsUpdated = (updated: EventItem) => {
     setEvents((prev) => prev.map((ev) => (ev.id === updated.id ? updated : ev)));
     setSeatTarget(null);
+    setAnalyticsRefreshKey((prev) => prev + 1);
     showToast(`Added seats to "${updated.name}".`, 'success');
   };
 
@@ -49,6 +52,7 @@ export function AdminDashboardPage() {
     try {
       await deleteEvent(deleteTarget.id);
       setEvents((prev) => prev.filter((ev) => ev.id !== deleteTarget.id));
+      setAnalyticsRefreshKey((prev) => prev + 1);
       showToast(`Deleted "${deleteTarget.name}".`, 'success');
       setDeleteTarget(null);
     } catch (err) {
@@ -75,13 +79,22 @@ export function AdminDashboardPage() {
           </p>
         </div>
 
-        <Link
-          to="/admin/events/new"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Create Event
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/admin/scanner"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+          >
+            <QrCode className="h-4 w-4" />
+            Open QR Scanner
+          </Link>
+          <Link
+            to="/admin/events/new"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            Create Event
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -104,6 +117,8 @@ export function AdminDashboardPage() {
           <p className="mt-2 text-2xl font-bold text-rose-600">{soldOutCount}</p>
         </div>
       </div>
+
+      <OrganizerAnalyticsSection refreshTrigger={analyticsRefreshKey} />
 
       {loading ? (
         <LoadingSpinner label="Loading admin events..." />
