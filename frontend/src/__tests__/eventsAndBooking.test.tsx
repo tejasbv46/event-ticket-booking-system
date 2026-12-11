@@ -1,0 +1,223 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as bookingsApi from '../api/bookings.api';
+import * as eventsApi from '../api/events.api';
+import { renderAppAt } from '../test/testUtils';
+import { BookingItem, EventItem, User } from '../types/models';
+
+vi.mock('../api/events.api');
+vi.mock('../api/bookings.api');
+
+const regularUser: User = {
+  id: 'u-1',
+  name: 'Alice',
+  email: 'alice@example.com',
+  role: 'USER',
+  createdAt: new Date().toISOString(),
+};
+
+const futureDate = new Date(Date.now() + 7 * 86400000).toISOString();
+const pastDate = new Date(Date.now() - 86400000).toISOString();
+
+const sampleEvents: EventItem[] = [
+  {
+    id: 'e-1',
+    eventCode: 'JAZZ-01',
+    name: 'Midnight Jazz Night',
+    venue: 'Blue Hall',
+    category: 'concert',
+    dateTime: futureDate,
+    ticketPrice: 799,
+    availableSeats: 20,
+    createdAt: futureDate,
+    updatedAt: futureDate,
+  },
+  {
+    id: 'e-2',
+    eventCode: 'SOLD-02',
+    name: 'Sold Out Symphony',
+    venue: 'Grand Hall',
+    category: 'concert',
+    dateTime: futureDate,
+    ticketPrice: 1499,
+    availableSeats: 0,
+    createdAt: futureDate,
+    updatedAt: futureDate,
+  },
+  {
+    id: 'e-3',
+    eventCode: 'PAST-03',
+    name: 'Started Expo',
+    venue: 'Expo Center',
+    category: 'conference',
+    dateTime: pastDate,
+    ticketPrice: 499,
+    availableSeats: 15,
+    createdAt: pastDate,
+    updatedAt: pastDate,
+  },
+];
+
+describe('Events Dashboard, Search, Booking & My Bookings Flows', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('displays upcoming events and disables Book on sold-out and already-started events', async () => {
+    vi.mocked(eventsApi.listUpcomingEvents).mockResolvedValue(sampleEvents);
+
+    renderAppAt(['/events'], regularUser);
+
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+    expect(screen.getByText('Sold Out Symphony')).toBeInTheDocument();
+    expect(screen.getByText('Started Expo')).toBeInTheDocument();
+
+    const jazzCard = screen.getByText('Midnight Jazz Night').closest('article')!;
+    const soldCard = screen.getByText('Sold Out Symphony').closest('article')!;
+    const pastCard = screen.getByText('Started Expo').closest('article')!;
+
+    expect(within(jazzCard).getByText('₹799.00')).toBeInTheDocument();
+    expect(within(soldCard).getByText('₹1,499.00')).toBeInTheDocument();
+    expect(within(jazzCard).getByRole('button', { name: /^book$/i })).toBeEnabled();
+    expect(within(soldCard).getByRole('button', { name: /sold out/i })).toBeDisabled();
+    expect(within(pastCard).getByRole('button', { name: /started/i })).toBeDisabled();
+  });
+
+  it('searches events by name, category, and price filters in INR', async () => {
+    const user = userEvent.setup();
+    vi.mocked(eventsApi.listUpcomingEvents).mockResolvedValue(sampleEvents);
+    vi.mocked(eventsApi.searchEvents).mockResolvedValue([sampleEvents[0]]);
+
+    renderAppAt(['/events'], regularUser);
+    await screen.findByText('Midnight Jazz Night');
+
+    await user.click(screen.getByRole('button', { name: /^filters$/i }));
+    expect(screen.getByLabelText(/min price \(₹\)/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/max price \(₹\)/i)).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/search by event name/i), 'Jazz');
+    await user.selectOptions(screen.getByLabelText(/filter by category/i), 'concert');
+    await user.click(screen.getByRole('button', { name: /^search$/i }));
+
+    await waitFor(() => {
+      expect(eventsApi.searchEvents).toHaveBeenCalledWith({
+        name: 'Jazz',
+        category: 'concert',
+      });
+    });
+
+    expect(screen.queryByText('Sold Out Symphony')).not.toBeInTheDocument();
+    expect(screen.getByText('Midnight Jazz Night')).toBeInTheDocument();
+  });
+
+  it('books tickets from EventCard modal and updates remaining seats', async () => {
+    const user = userEvent.setup();
+    vi.mocked(eventsApi.listUpcomingEvents).mockResolvedValue([sampleEvents[0]]);
+
+    const createdBooking: BookingItem = {
+      id: 'b-1',
+      userId: regularUser.id,
+      eventId: 'e-1',
+      tickets: 3,
+      totalPrice: 2397,
+      status: 'CONFIRMED',
+      bookedAt: new Date().toISOString(),
+      cancelledAt: null,
+      event: sampleEvents[0],
+    };
+    vi.mocked(bookingsApi.bookEventTickets).mockResolvedValue(createdBooking);
+
+    renderAppAt(['/events'], regularUser);
+    await screen.findByText('Midnight Jazz Night');
+
+    await user.click(screen.getByRole('button', { name: /^book$/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    const qtyInput = within(dialog).getByLabelText(/number of tickets/i);
+    await user.clear(qtyInput);
+    await user.type(qtyInput, '3');
+
+    expect(within(dialog).getByText('₹2,397.00')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /confirm booking/i }));
+
+    await waitFor(() => {
+      expect(bookingsApi.bookEventTickets).toHaveBeenCalledWith('e-1', 3);
+    });
+
+    expect(await screen.findByText(/17 seats available/i)).toBeInTheDocument();
+  });
+
+  it('lists user bookings and allows cancelling an eligible booking', async () => {
+    const user = userEvent.setup();
+    const confirmedBooking: BookingItem = {
+      id: 'b-10',
+      userId: regularUser.id,
+      eventId: 'e-1',
+      tickets: 2,
+      totalPrice: 1598,
+      status: 'CONFIRMED',
+      bookedAt: new Date().toISOString(),
+      cancelledAt: null,
+      event: sampleEvents[0],
+    };
+    const cancelledBooking: BookingItem = {
+      ...confirmedBooking,
+      status: 'CANCELLED',
+      cancelledAt: new Date().toISOString(),
+    };
+
+    vi.mocked(bookingsApi.getMyBookings).mockResolvedValue([confirmedBooking]);
+    vi.mocked(bookingsApi.cancelBooking).mockResolvedValue(cancelledBooking);
+
+    renderAppAt(['/bookings'], regularUser);
+
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+    expect(screen.getByText('₹1,598.00')).toBeInTheDocument();
+    expect(screen.getByText('CONFIRMED')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /cancel booking/i }));
+
+    const confirmDialog = await screen.findByRole('dialog');
+    await user.click(within(confirmDialog).getByRole('button', { name: /cancel booking/i }));
+
+    await waitFor(() => {
+      expect(bookingsApi.cancelBooking).toHaveBeenCalledWith('b-10');
+    });
+
+    expect(await screen.findByText('CANCELLED')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument();
+  });
+
+  it('loads EventDetailsPage by ID and lets user book tickets directly', async () => {
+    const user = userEvent.setup();
+    vi.mocked(eventsApi.listUpcomingEvents).mockResolvedValue([sampleEvents[0]]);
+    vi.mocked(bookingsApi.bookEventTickets).mockResolvedValue({
+      id: 'b-20',
+      userId: regularUser.id,
+      eventId: 'e-1',
+      tickets: 2,
+      totalPrice: 1598,
+      status: 'CONFIRMED',
+      bookedAt: new Date().toISOString(),
+      cancelledAt: null,
+      event: sampleEvents[0],
+    });
+
+    renderAppAt(['/events/e-1'], regularUser);
+
+    expect(await screen.findByRole('heading', { name: 'Midnight Jazz Night' })).toBeInTheDocument();
+    expect(screen.getAllByText('₹799.00').length).toBeGreaterThanOrEqual(1);
+    const qtyInput = screen.getByLabelText(/ticket quantity/i);
+    await user.clear(qtyInput);
+    await user.type(qtyInput, '2');
+    expect(screen.getByText('₹1,598.00')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+
+    await waitFor(() => {
+      expect(bookingsApi.bookEventTickets).toHaveBeenCalledWith('e-1', 2);
+    });
+    expect(await screen.findByRole('link', { name: /view my bookings/i })).toBeInTheDocument();
+  });
+});
