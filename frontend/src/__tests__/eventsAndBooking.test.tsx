@@ -209,9 +209,10 @@ describe('Events Dashboard, Search, Booking & My Bookings Flows', () => {
 
     expect(await screen.findByRole('heading', { name: 'Midnight Jazz Night' })).toBeInTheDocument();
     expect(screen.getAllByText('₹799.00').length).toBeGreaterThanOrEqual(1);
-    const qtyInput = screen.getByLabelText(/ticket quantity/i);
-    await user.clear(qtyInput);
-    await user.type(qtyInput, '2');
+    await user.click(screen.getByRole('button', { name: /increase seats/i }));
+    await user.click(screen.getByRole('button', { name: /increase seats/i }));
+    await user.click(screen.getByRole('button', { name: /decrease seats/i }));
+    expect(screen.getByLabelText(/ticket quantity/i)).toHaveValue('2');
     expect(screen.getByText('₹1,598.00')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /book tickets/i }));
 
@@ -219,5 +220,32 @@ describe('Events Dashboard, Search, Booking & My Bookings Flows', () => {
       expect(bookingsApi.bookEventTickets).toHaveBeenCalledWith('e-1', 2);
     });
     expect(await screen.findByRole('link', { name: /view my bookings/i })).toBeInTheDocument();
+  });
+
+  it('renders event posters, filters by quick category pills, and opens EventDetailsPage with poster banner', async () => {
+    const user = userEvent.setup();
+    const concertWithPoster: EventItem = {
+      ...sampleEvents[0],
+      imageUrl: '/posters/indie-acoustic.jpg',
+    };
+    vi.mocked(eventsApi.listUpcomingEvents).mockResolvedValue([concertWithPoster]);
+    vi.mocked(eventsApi.searchEvents).mockResolvedValue([concertWithPoster]);
+
+    renderAppAt(['/events'], regularUser);
+
+    const cardImg = await screen.findByRole('img', { name: 'Midnight Jazz Night' });
+    expect(cardImg).toHaveAttribute('src', '/posters/indie-acoustic.jpg');
+
+    await user.click(screen.getByRole('button', { name: /^comedy shows$/i }));
+    await waitFor(() => {
+      expect(eventsApi.searchEvents).toHaveBeenCalledWith({ category: 'comedy' });
+    });
+
+    await user.click(screen.getByRole('heading', { name: 'Midnight Jazz Night' }));
+    expect(await screen.findByText(/about this event/i)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Midnight Jazz Night' })).toHaveAttribute(
+      'src',
+      '/posters/indie-acoustic.jpg'
+    );
   });
 });
