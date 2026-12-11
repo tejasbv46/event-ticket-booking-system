@@ -10,6 +10,17 @@ import { SearchFilterBar } from '../components/SearchFilterBar';
 import { useToast } from '../context/ToastContext';
 import { BookingItem, EventItem, SearchEventsParams } from '../types/models';
 
+const QUICK_CATEGORIES = [
+  { label: 'All Events', value: '' },
+  { label: 'Concerts', value: 'concert' },
+  { label: 'Comedy Shows', value: 'comedy' },
+  { label: 'NYE & Parties', value: 'party' },
+  { label: 'Conferences', value: 'conference' },
+  { label: 'Sports', value: 'sports' },
+  { label: 'Theatre', value: 'theatre' },
+  { label: 'Workshops', value: 'workshop' },
+];
+
 export function EventsDashboardPage() {
   const { showToast } = useToast();
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -17,11 +28,13 @@ export function EventsDashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [isFiltered, setIsFiltered] = useState(false);
+  const [activeCategory, setActiveCategory] = useState('');
 
   const loadUpcoming = useCallback(async () => {
     setLoading(true);
     setError(null);
     setIsFiltered(false);
+    setActiveCategory('');
     try {
       const data = await listUpcomingEvents();
       setEvents(data);
@@ -45,6 +58,7 @@ export function EventsDashboardPage() {
     setLoading(true);
     setError(null);
     setIsFiltered(true);
+    setActiveCategory(params.category ?? '');
     try {
       const data = await searchEvents(params);
       setEvents(data);
@@ -53,6 +67,14 @@ export function EventsDashboardPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleQuickCategory = (category: string) => {
+    if (!category) {
+      void loadUpcoming();
+      return;
+    }
+    void handleSearch({ category });
   };
 
   const handleBooked = (booking: BookingItem) => {
@@ -99,6 +121,23 @@ export function EventsDashboardPage() {
 
       <SearchFilterBar onSearch={handleSearch} onReset={loadUpcoming} loading={loading} />
 
+      <div className="flex flex-wrap items-center gap-2" aria-label="Quick category filters">
+        {QUICK_CATEGORIES.map((cat) => (
+          <button
+            key={cat.label}
+            type="button"
+            onClick={() => handleQuickCategory(cat.value)}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              activeCategory === cat.value
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700'
+            }`}
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
+
       {loading ? (
         <LoadingSpinner label="Loading upcoming events..." />
       ) : error ? (
@@ -133,7 +172,7 @@ export function EventsDashboardPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {events.map((event) => (
             <EventCard key={event.id} event={event} onBookClick={setSelectedEvent} />
           ))}
