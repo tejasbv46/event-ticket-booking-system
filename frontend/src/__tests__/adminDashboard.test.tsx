@@ -1,11 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as analyticsApi from '../api/analytics.api';
 import * as eventsApi from '../api/events.api';
 import { renderAppAt } from '../test/testUtils';
 import { EventItem, User } from '../types/models';
 
 vi.mock('../api/events.api');
+vi.mock('../api/analytics.api');
 
 const adminUser: User = {
   id: 'admin-1',
@@ -33,6 +35,37 @@ const adminEvent: EventItem = {
 describe('Admin Dashboard & Event Management Flows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(analyticsApi.getAnalyticsOverview).mockResolvedValue({
+      totalEvents: 0,
+      upcomingEvents: 0,
+      totalTicketsSold: 0,
+      grossBookingValue: 0,
+      netConfirmedBookingValue: 0,
+      cancelledBookingValue: 0,
+      totalConfirmedBookings: 0,
+      cancelledBookings: 0,
+      revenueBasisNote: 'Snapshot note',
+    });
+    vi.mocked(analyticsApi.getRevenueAnalytics).mockResolvedValue({
+      granularity: 'day',
+      series: [],
+    });
+    vi.mocked(analyticsApi.getEventAnalytics).mockResolvedValue({
+      events: [],
+      popularEvents: [],
+    });
+    vi.mocked(analyticsApi.getBookingAnalytics).mockResolvedValue({
+      totalBookings: 0,
+      confirmedBookings: 0,
+      cancelledBookings: 0,
+      confirmedTickets: 0,
+      cancelledTickets: 0,
+      grossBookingValue: 0,
+      netConfirmedBookingValue: 0,
+      cancelledBookingValue: 0,
+      confirmationRatePercent: 0,
+      cancellationRatePercent: 0,
+    });
   });
 
   it('allows ADMIN to view events, add seats, and delete an event', async () => {
