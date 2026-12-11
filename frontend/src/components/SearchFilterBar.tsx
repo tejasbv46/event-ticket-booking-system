@@ -8,7 +8,7 @@ interface SearchFilterBarProps {
   loading?: boolean;
 }
 
-const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'];
+const CATEGORIES = ['concert', 'comedy', 'party', 'conference', 'sports', 'theatre', 'workshop'];
 
 export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFilterBarProps) {
   const [name, setName] = useState('');
