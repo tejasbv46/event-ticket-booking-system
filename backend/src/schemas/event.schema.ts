@@ -11,6 +11,14 @@ const isoDateTimeSchema = z.preprocess(
   z.date({ required_error: 'Valid dateTime is required', invalid_type_error: 'Valid dateTime is required' })
 );
 
+const optionalImageUrlSchema = z.preprocess((val) => {
+  if (val === undefined || val === null) return undefined;
+  if (typeof val === 'string' && val.trim() === '') return null;
+  return typeof val === 'string' ? val.trim() : val;
+}, z.string().max(500).refine((v) => v.startsWith('/') || /^https?:\/\//i.test(v), {
+  message: 'imageUrl must start with http://, https://, or /',
+}).nullable().optional());
+
 export const createEventSchema = z.object({
   eventCode: z.string().trim().min(1, 'Event code is required').max(50).transform((v) => v.toUpperCase()),
   name: z.string().trim().min(1, 'Event name is required').max(150),
@@ -19,6 +27,7 @@ export const createEventSchema = z.object({
   dateTime: isoDateTimeSchema,
   ticketPrice: z.number().finite().min(0, 'Ticket price must be non-negative'),
   availableSeats: z.number().int('Available seats must be a whole number').min(0, 'Available seats cannot be negative'),
+  imageUrl: optionalImageUrlSchema,
 });
 
 const optionalQueryDate = z.preprocess((val) => {

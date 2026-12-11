@@ -9,6 +9,7 @@ export interface EventDto {
   dateTime: Date;
   ticketPrice: number;
   availableSeats: number;
+  imageUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +27,7 @@ export function toEventDto(event: Event): EventDto {
     dateTime: event.dateTime,
     ticketPrice: Number(event.ticketPrice),
     availableSeats: event.availableSeats,
+    imageUrl: event.imageUrl ?? null,
     createdAt: event.createdAt,
     updatedAt: event.updatedAt,
   };

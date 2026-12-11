@@ -36,6 +36,7 @@ export async function createEvent(input: CreateEventInput): Promise<EventDto> {
       dateTime: input.dateTime,
       ticketPrice: input.ticketPrice,
       availableSeats: input.availableSeats,
+      ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl } : {}),
     },
   });
 
