@@ -1,5 +1,7 @@
 # StagePass — Event Ticket Booking System
 
+[![CI/CD Pipeline](https://github.com/tejasbv46/event-ticket-booking-system/actions/workflows/ci.yml/badge.svg)](https://github.com/tejasbv46/event-ticket-booking-system/actions/workflows/ci.yml)
+
 A full-stack **Event Ticket Booking System** built using strict **Test-Driven Development (TDD)**, clean layered architecture, PostgreSQL row-level locking, and a responsive React 19 single-page application.
 
 ---
@@ -169,6 +171,16 @@ npm test
 ```
 
 See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`86/86` total tests passing).
+
+---
+
+## CI/CD Pipeline
+
+Automated via GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) on every push and pull request to `main`:
+
+- **`backend-ci`**: Spins up PostgreSQL 16, runs `npm ci`, generates Prisma Client, applies migrations (`prisma migrate deploy`), compiles TypeScript (`npm run build`), runs all 71 unit + PostgreSQL integration tests, and uploads the `backend-dist` artifact.
+- **`frontend-ci`**: Runs in parallel to install dependencies (`npm ci`), execute all 15 React Testing Library tests, build the Vite production bundle (`npm run build`), and upload the `frontend-dist` artifact.
+- **`cd-delivery-gate`**: Runs after both CI jobs succeed on `main` to verify both packaged release artifacts (`server.js` and `index.html`) for deployment.
 
 ---
 
