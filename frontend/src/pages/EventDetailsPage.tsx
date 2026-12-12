@@ -117,15 +117,15 @@ export function EventDetailsPage() {
       <div className="space-y-2">
         <Link
           to="/events"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-700"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#57534E] hover:text-[#C83E2B]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Upcoming Events
         </Link>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{event.name}</h1>
-          <span className="rounded-md bg-slate-100 px-3 py-1 font-mono text-xs font-semibold text-slate-700">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#141416]">{event.name}</h1>
+          <span className="rounded-md border border-[#E7E2DA] bg-white px-3 py-1 font-mono text-xs font-semibold text-[#57534E]">
             {event.eventCode}
           </span>
         </div>
@@ -133,7 +133,7 @@ export function EventDetailsPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4">
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-slate-950 shadow-sm">
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-[#121113] border border-[#E7E2DA]">
             <img
               src={posterUrl}
               alt=""
@@ -172,9 +172,9 @@ export function EventDetailsPage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-2">
-            <h2 className="text-base font-bold text-slate-900">About This Event</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
+          <div className="rounded-xl border border-[#E7E2DA] bg-white p-5 space-y-2">
+            <h2 className="text-base font-bold text-[#141416]">About This Event</h2>
+            <p className="text-sm text-[#57534E] leading-relaxed">
               Experience <strong>{event.name}</strong> live at <strong>{event.venue}</strong>. Each
               confirmed seat generates an individual cryptographically signed QR digital pass under{' '}
               <strong>My Tickets</strong> for seamless entry verification.
@@ -183,7 +183,7 @@ export function EventDetailsPage() {
         </div>
 
         <aside className="space-y-4 h-fit">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3.5">
+          <div className="rounded-xl border border-[#E7E2DA] bg-white p-5 space-y-3.5">
             <dl className="space-y-3 text-sm">
               <div className="flex items-center gap-3">
                 <Calendar className="h-4 w-4 text-slate-500 shrink-0" />
@@ -218,14 +218,14 @@ export function EventDetailsPage() {
                   <p className="text-xs text-slate-500">per ticket</p>
                 )}
               </div>
-              <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+              <span className="rounded-md bg-[#FAF8F5] border border-[#E7E2DA] px-2.5 py-1 text-xs font-semibold text-[#0F766E]">
                 Instant QR Pass
               </span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-            <h2 className="text-lg font-bold text-slate-900">Reserve Tickets</h2>
+          <div className="rounded-xl border border-[#E7E2DA] bg-white p-5 space-y-4">
+            <h2 className="text-lg font-bold text-[#141416]">Reserve Tickets</h2>
 
             <form onSubmit={handleBook} className="space-y-4">
               <TicketQuantityStepper
@@ -237,9 +237,9 @@ export function EventDetailsPage() {
                 onChange={setTicketsInput}
               />
 
-              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
-                <span className="text-slate-600">Total</span>
-                <span className="text-lg font-bold text-indigo-700">
+              <div className="flex items-center justify-between rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] px-4 py-3 text-sm">
+                <span className="text-[#57534E]">Total</span>
+                <span className="text-lg font-bold tabular-nums text-[#141416]">
                   {formatCurrency(validQuantity ? event.ticketPrice * parsedTickets : 0)}
                 </span>
               </div>
@@ -253,7 +253,7 @@ export function EventDetailsPage() {
               <button
                 type="submit"
                 disabled={bookingDisabled}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#C83E2B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#AE3221] disabled:cursor-not-allowed disabled:bg-[#E7E2DA] disabled:text-[#78716C] transition-colors"
               >
                 <Ticket className="h-4 w-4" />
                 {soldOut
