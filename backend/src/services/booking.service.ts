@@ -111,7 +111,7 @@ export async function bookEventTickets(
 export async function getUserBookings(userId: string): Promise<BookingDto[]> {
   const bookings = await prisma.booking.findMany({
     where: { userId },
-    include: { event: true },
+    include: { event: true, payment: true },
     orderBy: { bookedAt: 'desc' },
   });
 
