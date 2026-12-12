@@ -1,21 +1,19 @@
 import { Ticket, X } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { bookEventTickets } from '../api/bookings.api';
-import { getApiErrorMessage } from '../api/client';
+import { useNavigate } from 'react-router-dom';
 import { BookingItem, EventItem } from '../types/models';
 import { formatCurrency, formatEventDate } from '../utils/format';
-import { saveIssuedTicketTokens } from '../utils/ticketTokenCache';
 import { TicketQuantityStepper } from './TicketQuantityStepper';
 
 interface BookingModalProps {
   event: EventItem | null;
   onClose: () => void;
-  onBooked: (booking: BookingItem) => void;
+  onBooked?: (booking: BookingItem) => void;
 }
 
-export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
+export function BookingModal({ event, onClose }: BookingModalProps) {
+  const navigate = useNavigate();
   const [ticketsInput, setTicketsInput] = useState('1');
-  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!event) return null;
@@ -25,7 +23,7 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
     Number.isInteger(parsedTickets) && parsedTickets >= 1 && parsedTickets <= event.availableSeats;
   const totalPreview = isValidCount ? event.ticketPrice * parsedTickets : 0;
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -38,16 +36,10 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const booking = await bookEventTickets(event.id, parsedTickets);
-      saveIssuedTicketTokens(booking.issuedTickets);
-      onBooked(booking);
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Could not complete booking.'));
-    } finally {
-      setSubmitting(false);
-    }
+    onClose();
+    navigate(`/checkout?eventId=${event.id}&tickets=${parsedTickets}`, {
+      state: { event, tickets: parsedTickets },
+    });
   };
 
   return (
@@ -98,7 +90,6 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
             label="Number of Tickets"
             value={ticketsInput}
             max={event.availableSeats}
-            disabled={submitting}
             onChange={setTicketsInput}
           />
 
@@ -119,18 +110,16 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
             <button
               type="button"
               onClick={onClose}
-              disabled={submitting}
               className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
             >
               <Ticket className="h-4 w-4" />
-              {submitting ? 'Booking...' : 'Confirm Booking'}
+              Proceed to Checkout
             </button>
           </div>
         </form>

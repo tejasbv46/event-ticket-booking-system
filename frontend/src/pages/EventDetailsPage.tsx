@@ -1,21 +1,18 @@
-import { ArrowLeft, Calendar, CheckCircle2, Clock, Flame, MapPin, Tag, Ticket, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Flame, MapPin, Tag, Ticket, Users } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { bookEventTickets } from '../api/bookings.api';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getApiErrorMessage } from '../api/client';
 import { listUpcomingEvents, searchEvents } from '../api/events.api';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { TicketQuantityStepper } from '../components/TicketQuantityStepper';
-import { useToast } from '../context/ToastContext';
-import { BookingItem, EventItem } from '../types/models';
+import { EventItem } from '../types/models';
 import { formatShortTime, getEventPosterUrl } from '../utils/eventPosters';
 import { formatCurrency, formatEventDate, isEventStarted } from '../utils/format';
-import { saveIssuedTicketTokens } from '../utils/ticketTokenCache';
 
 export function EventDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const { showToast } = useToast();
+  const navigate = useNavigate();
 
   const initialEvent = (location.state as { event?: EventItem } | null)?.event ?? null;
   const [event, setEvent] = useState<EventItem | null>(initialEvent);
@@ -23,8 +20,6 @@ export function EventDetailsPage() {
   const [error, setError] = useState<string | null>(null);
   const [ticketsInput, setTicketsInput] = useState('1');
   const [bookingError, setBookingError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [confirmedBooking, setConfirmedBooking] = useState<BookingItem | null>(null);
 
   useEffect(() => {
     if (initialEvent || !id) return;
@@ -99,7 +94,7 @@ export function EventDetailsPage() {
     Number.isInteger(parsedTickets) && parsedTickets >= 1 && parsedTickets <= event.availableSeats;
   const posterUrl = getEventPosterUrl(event);
 
-  const handleBook = async (e: FormEvent) => {
+  const handleBook = (e: FormEvent) => {
     e.preventDefault();
     setBookingError(null);
 
@@ -112,20 +107,9 @@ export function EventDetailsPage() {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const booking = await bookEventTickets(event.id, parsedTickets);
-      saveIssuedTicketTokens(booking.issuedTickets);
-      setConfirmedBooking(booking);
-      setEvent((prev) =>
-        prev ? { ...prev, availableSeats: Math.max(0, prev.availableSeats - booking.tickets) } : prev
-      );
-      showToast('Booking confirmed!', 'success');
-    } catch (err) {
-      setBookingError(getApiErrorMessage(err, 'Failed to book tickets.'));
-    } finally {
-      setSubmitting(false);
-    }
+    navigate(`/checkout?eventId=${event.id}&tickets=${parsedTickets}`, {
+      state: { event, tickets: parsedTickets },
+    });
   };
 
   return (
@@ -243,64 +227,42 @@ export function EventDetailsPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
             <h2 className="text-lg font-bold text-slate-900">Reserve Tickets</h2>
 
-          {confirmedBooking ? (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-emerald-800 font-semibold text-sm">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                Booking Confirmed
+            <form onSubmit={handleBook} className="space-y-4">
+              <TicketQuantityStepper
+                id="detail-tickets"
+                label="Ticket Quantity"
+                value={ticketsInput}
+                max={event.availableSeats}
+                disabled={bookingDisabled}
+                onChange={setTicketsInput}
+              />
+
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
+                <span className="text-slate-600">Total</span>
+                <span className="text-lg font-bold text-indigo-700">
+                  {formatCurrency(validQuantity ? event.ticketPrice * parsedTickets : 0)}
+                </span>
               </div>
-              <p className="text-xs text-emerald-800">
-                Reserved <strong>{confirmedBooking.tickets}</strong> ticket
-                {confirmedBooking.tickets > 1 ? 's' : ''} for{' '}
-                <strong>{formatCurrency(confirmedBooking.totalPrice)}</strong>.
-              </p>
-              <Link
-                to="/bookings"
-                className="block w-full rounded-xl bg-emerald-600 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-emerald-700"
+
+              {bookingError ? (
+                <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  {bookingError}
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={bookingDisabled}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 transition-colors"
               >
-                View My Bookings
-              </Link>
-            </div>
-          ) : null}
-
-          <form onSubmit={handleBook} className="space-y-4">
-            <TicketQuantityStepper
-              id="detail-tickets"
-              label="Ticket Quantity"
-              value={ticketsInput}
-              max={event.availableSeats}
-              disabled={bookingDisabled || submitting}
-              onChange={setTicketsInput}
-            />
-
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3 text-sm">
-              <span className="text-slate-600">Total</span>
-              <span className="text-lg font-bold text-indigo-700">
-                {formatCurrency(validQuantity ? event.ticketPrice * parsedTickets : 0)}
-              </span>
-            </div>
-
-            {bookingError ? (
-              <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                {bookingError}
-              </p>
-            ) : null}
-
-            <button
-              type="submit"
-              disabled={bookingDisabled || submitting}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 transition-colors"
-            >
-              <Ticket className="h-4 w-4" />
-              {soldOut
-                ? 'Sold Out'
-                : started
-                  ? 'Event Already Started'
-                  : submitting
-                    ? 'Booking...'
-                    : 'Book Tickets'}
-            </button>
-          </form>
+                <Ticket className="h-4 w-4" />
+                {soldOut
+                  ? 'Sold Out'
+                  : started
+                    ? 'Event Already Started'
+                    : 'Proceed to Checkout'}
+              </button>
+            </form>
           </div>
         </aside>
       </div>
