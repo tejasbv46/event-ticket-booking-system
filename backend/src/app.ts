@@ -7,6 +7,7 @@ import { adminRoutes } from './routes/admin.routes';
 import { authRoutes } from './routes/auth.routes';
 import { bookingRoutes } from './routes/booking.routes';
 import { eventRoutes } from './routes/event.routes';
+import { paymentRoutes } from './routes/payment.routes';
 import { ticketRoutes } from './routes/ticket.routes';
 
 export function createApp() {
@@ -32,6 +33,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/events', eventRoutes);
   app.use('/api/bookings', bookingRoutes);
+  app.use('/api/payments', paymentRoutes);
   app.use('/api/tickets', ticketRoutes);
   app.use('/api/admin', adminRoutes);
   app.use(errorHandler);
