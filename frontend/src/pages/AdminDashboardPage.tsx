@@ -82,14 +82,14 @@ export function AdminDashboardPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/admin/scanner"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#D6CFC4] bg-white px-4 py-2.5 text-sm font-semibold text-[#141416] hover:border-[#141416] transition-colors"
           >
-            <QrCode className="h-4 w-4" />
+            <QrCode className="h-4 w-4 text-[#C83E2B]" />
             Open QR Scanner
           </Link>
           <Link
             to="/admin/events/new"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#C83E2B] px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#AE3221] transition-colors"
           >
             <Plus className="h-4 w-4" />
             Create Event
