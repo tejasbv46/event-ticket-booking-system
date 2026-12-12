@@ -9,6 +9,7 @@ interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  justLoggedOut: boolean;
   login: (payload: LoginPayload) => Promise<User>;
   register: (payload: RegisterPayload) => Promise<User>;
   logout: () => void;
@@ -28,11 +29,13 @@ function readStoredUser(): User | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_STORAGE_KEY));
   const [user, setUser] = useState<User | null>(() => readStoredUser());
+  const [justLoggedOut, setJustLoggedOut] = useState(false);
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
     clearTicketTokenCache();
+    setJustLoggedOut(true);
     setToken(null);
     setUser(null);
   }, []);
@@ -46,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await loginUser(payload);
     localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(result.user));
+    setJustLoggedOut(false);
     setToken(result.token);
     setUser(result.user);
     return result.user;
@@ -61,11 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token,
       isAuthenticated: Boolean(token && user),
       isAdmin: user?.role === 'ADMIN',
+      justLoggedOut,
       login,
       register,
       logout,
     }),
-    [user, token, login, register, logout]
+    [user, token, justLoggedOut, login, register, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
