@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminRoute } from './components/AdminRoute';
+import { Footer } from './components/Footer';
 import { Navbar } from './components/Navbar';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
@@ -10,6 +11,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { EventFormPage } from './pages/EventFormPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
+import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
 import { MyTicketsPage } from './pages/MyTicketsPage';
@@ -17,10 +19,11 @@ import { RegisterPage } from './pages/RegisterPage';
 
 export function AppRoutes() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#141416]">
       <Navbar />
-      <main>
+      <main className="flex-1">
         <Routes>
+          <Route path="/" element={<HomePage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
 
@@ -39,10 +42,10 @@ export function AppRoutes() {
             <Route path="/admin/events/:id/edit" element={<EventFormPage />} />
           </Route>
 
-          <Route path="/" element={<Navigate to="/events" replace />} />
-          <Route path="*" element={<Navigate to="/events" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <Footer />
     </div>
   );
 }
