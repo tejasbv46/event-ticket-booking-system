@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express, { Request, Response } from 'express';
+import helmet from 'helmet';
 import { env } from './config/env';
 import { prisma } from './config/prisma';
 import { errorHandler } from './middleware/errorHandler';
@@ -13,6 +14,7 @@ import { ticketRoutes } from './routes/ticket.routes';
 export function createApp() {
   const app = express();
 
+  app.use(helmet());
   app.use(
     cors({
       origin: env.CLIENT_ORIGIN,
