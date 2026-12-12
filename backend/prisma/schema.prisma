@@ -23,6 +23,18 @@ enum TicketStatus {
   INVALIDATED
 }
 
+enum PaymentMethod {
+  UPI
+  CARD
+  NET_BANKING
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
 model User {
   id               String     @id @default(uuid())
   name             String
@@ -34,6 +46,7 @@ model User {
   bookings         Booking[]
   tickets          Ticket[]   @relation("TicketOwner")
   checkedInTickets Ticket[]   @relation("TicketVerifier")
+  payments         Payment[]
   auditLogs        AuditLog[]
 
   @@map("users")
@@ -53,6 +66,7 @@ model Event {
   updatedAt      DateTime  @updatedAt @map("updated_at")
   bookings       Booking[]
   tickets        Ticket[]
+  payments       Payment[]
 
   @@index([dateTime])
   @@index([category])
@@ -72,10 +86,42 @@ model Booking {
   user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   event       Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
   ticketsList Ticket[]
+  payment     Payment?
 
   @@index([userId])
   @@index([eventId])
   @@map("bookings")
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  userId         String        @map("user_id")
+  eventId        String        @map("event_id")
+  bookingId      String?       @unique @map("booking_id")
+  tickets        Int
+  amount         Decimal       @db.Decimal(10, 2)
+  currency       String        @default("INR")
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
+  transactionRef String        @unique @map("transaction_ref")
+  idempotencyKey String        @map("idempotency_key")
+  displayMeta    Json?         @map("display_meta")
+  failureReason  String?       @map("failure_reason")
+  isSimulated    Boolean       @default(true) @map("is_simulated")
+  processedAt    DateTime?     @map("processed_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId])
+  @@index([eventId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("payments")
 }
 
 model Ticket {
