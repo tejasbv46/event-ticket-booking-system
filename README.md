@@ -41,7 +41,7 @@ A full-stack **Event Ticket Booking System** built using strict **Test-Driven De
 ## Technology Stack
 
 - **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, Axios, React Hook Form, Zod, Lucide React, `qrcode.react`, `html5-qrcode`
-- **Backend**: Node.js, TypeScript, Express 5, Zod, `bcrypt`, `jsonwebtoken`, `express-rate-limit`
+- **Backend**: Node.js, TypeScript, Express 5, Zod, `bcrypt`, `jsonwebtoken`, `helmet`, `express-rate-limit`
 - **Database**: PostgreSQL 18, Prisma ORM 6
 - **Testing**: Vitest, Supertest, React Testing Library, `jsdom`
 
@@ -164,6 +164,7 @@ Key variables in `backend/.env`:
 - `JWT_SECRET` (minimum 16 characters; use a strong random secret)
 - `CLIENT_ORIGIN` (`http://localhost:5173` for Vite dev server)
 - `MOCK_PAYMENT_DELAY_MS` (simulated checkout processing delay in ms, default `500`)
+- `AUTH_RATE_LIMIT_WINDOW_MS` / `AUTH_RATE_LIMIT_MAX` & `PAYMENT_RATE_LIMIT_WINDOW_MS` / `PAYMENT_RATE_LIMIT_MAX` (rate limiting for auth and mock payment endpoints)
 - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (used by `prisma/seed.ts`)
 
 ### 3. Backend Setup & Startup
@@ -192,21 +193,41 @@ Frontend runs at `http://localhost:5173`. For production: `npm run build` then `
 
 ---
 
+## Docker Compose Setup (One-Command Stack)
+
+Run PostgreSQL 16, the Express + Prisma backend (with automatic `prisma migrate deploy` & seeding), and the Nginx-served React frontend in containers:
+
+```powershell
+docker compose up --build
+```
+
+- **Frontend SPA**: `http://localhost:4173` (Nginx proxies `/api/*` directly to `backend:5000`; override via `FRONTEND_PORT`)
+- **Backend API**: `http://localhost:5000/api/health`
+- **Seeded Docker Admin**: `admin@eventbooking.local` / `ChangeMe123!` (override via `ADMIN_EMAIL` / `ADMIN_PASSWORD`)
+
+Stop containers (`-v` also resets the `pgdata` volume):
+
+```powershell
+docker compose down
+```
+
+---
+
 ## Testing Instructions & Results
 
 Run the full backend suite (real PostgreSQL `event_booking_test`) and frontend suite (`jsdom` + React Testing Library):
 
 ```powershell
-# Backend (100/100 tests passing)
+# Backend (103/103 tests passing)
 cd backend
 npm test
 
-# Frontend (25/25 tests passing)
+# Frontend (27/27 tests passing)
 cd frontend
 npm test
 ```
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`125/125` total tests passing).
+See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`130/130` total tests passing).
 
 ---
 
@@ -214,25 +235,39 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`125/125` tot
 
 Automated via GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) on every push and pull request to `main`:
 
-- **`backend-ci`**: Spins up PostgreSQL 16, runs `npm ci`, generates Prisma Client, applies migrations (`prisma migrate deploy`), compiles TypeScript (`npm run build`), runs all 100 unit + PostgreSQL integration tests, and uploads the `backend-dist` artifact.
-- **`frontend-ci`**: Runs in parallel to install dependencies (`npm ci`), execute all 25 React Testing Library tests, build the Vite production bundle (`npm run build`), and upload the `frontend-dist` artifact.
+- **`backend-ci`**: Spins up PostgreSQL 16, runs `npm ci`, generates Prisma Client, applies migrations (`prisma migrate deploy`), compiles TypeScript (`npm run build`), runs all 103 unit + PostgreSQL integration tests, and uploads the `backend-dist` artifact.
+- **`frontend-ci`**: Runs in parallel to install dependencies (`npm ci`), execute all 27 React Testing Library tests, build the Vite production bundle (`npm run build`), and upload the `frontend-dist` artifact.
 - **`cd-delivery-gate`**: Runs after both CI jobs succeed on `main` to verify both packaged release artifacts (`server.js` and `index.html`) for deployment.
 
 ---
 
 ## Screenshots
 
+### Editorial Homepage (Desktop & Mobile)
+![Editorial Homepage Desktop](docs/screenshots/homepage-desktop.png)
+![Editorial Homepage Mobile](docs/screenshots/homepage-mobile.png)
+
 ### Events Dashboard & Search Filters
 ![Events Dashboard](docs/screenshots/events-dashboard.png)
 
-### Event Details & Booking Confirmation
+### Event Details & Ticket Quantity Stepper
 ![Event Details Booking Confirmation](docs/screenshots/event-details-booking.png)
 
-### My Bookings & Cancellation
-![My Bookings](docs/screenshots/my-bookings.png)
+### Simulated Indian Payment Checkout (UPI, Card & Net Banking)
+![Simulated Indian Checkout](docs/screenshots/checkout-payment.png)
 
-### Admin Control Center
+### Digital QR Tickets
+![My Digital QR Tickets](docs/screenshots/my-tickets-qr.png)
+
+### My Bookings, Payment History & Mobile Layout
+![My Bookings](docs/screenshots/my-bookings.png)
+![Mobile My Bookings](docs/screenshots/mobile-bookings.png)
+
+### Admin Control Center & Organizer Analytics
 ![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+
+### Admin QR Ticket Verification Scanner
+![Admin QR Scanner](docs/screenshots/admin-scanner.png)
 
 ---
 
