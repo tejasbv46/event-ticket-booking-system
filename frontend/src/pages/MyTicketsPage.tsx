@@ -75,8 +75,8 @@ export function MyTicketsPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <QrCode className="h-6 w-6 text-indigo-600" />
+          <h1 className="text-2xl font-bold tracking-tight text-[#141416] flex items-center gap-2">
+            <QrCode className="h-6 w-6 text-[#C83E2B]" />
             My Digital Tickets
           </h1>
           <p className="text-sm text-slate-600">
