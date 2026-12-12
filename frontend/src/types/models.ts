@@ -2,6 +2,66 @@ export type Role = 'USER' | 'ADMIN';
 
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
 
+export type PaymentMethod = 'UPI' | 'CARD' | 'NET_BANKING';
+
+export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED';
+
+export interface PaymentSummary {
+  id: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  transactionRef: string;
+  amount: number;
+  currency?: string;
+  isSimulated: boolean;
+  processedAt: string | null;
+  displayMeta?: Record<string, unknown> | null;
+}
+
+export interface PaymentAttemptItem extends PaymentSummary {
+  userId: string;
+  eventId: string;
+  bookingId: string | null;
+  tickets: number;
+  failureReason: string | null;
+  createdAt: string;
+  event?: {
+    id: string;
+    eventCode: string;
+    name: string;
+    venue: string;
+    dateTime: string;
+  };
+}
+
+export type CreatePaymentAttemptPayload =
+  | {
+      eventId: string;
+      tickets: number;
+      method: 'UPI';
+      idempotencyKey: string;
+      demoInput: { upiApp: string; upiHandle: string };
+    }
+  | {
+      eventId: string;
+      tickets: number;
+      method: 'CARD';
+      idempotencyKey: string;
+      demoInput: { cardholderName: string; cardBrand: string; last4: string };
+    }
+  | {
+      eventId: string;
+      tickets: number;
+      method: 'NET_BANKING';
+      idempotencyKey: string;
+      demoInput: { bankCode: string; bankName: string };
+    };
+
+export interface ConfirmPaymentResponse {
+  payment: PaymentAttemptItem;
+  booking?: BookingItem;
+}
+
 export type TicketStatus = 'ACTIVE' | 'USED' | 'INVALIDATED';
 
 export interface IssuedTicketItem {
@@ -126,6 +186,7 @@ export interface BookingItem {
   cancelledAt: string | null;
   event?: EventItem;
   issuedTickets?: IssuedTicketItem[];
+  payment?: PaymentSummary | null;
 }
 
 export interface SearchEventsParams {
