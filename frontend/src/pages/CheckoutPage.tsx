@@ -339,14 +339,14 @@ export function CheckoutPage() {
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link
               to={`/tickets?bookingId=${confirmedResult.booking.id}`}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#C83E2B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#AE3221]"
             >
               <QrCode className="h-4 w-4" />
               View Digital QR Tickets
             </Link>
             <Link
               to="/bookings"
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg border border-[#D6CFC4] bg-white px-4 py-2.5 text-sm font-semibold text-[#141416] hover:border-[#141416]"
             >
               View Payment &amp; Booking History
             </Link>
@@ -680,7 +680,7 @@ export function CheckoutPage() {
               <button
                 type="submit"
                 disabled={processing || !validQuantity}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 transition-colors"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#C83E2B] px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#AE3221] disabled:cursor-not-allowed disabled:bg-[#E7E2DA] disabled:text-[#78716C] transition-colors"
               >
                 <Ticket className="h-4 w-4" />
                 {processing
@@ -728,9 +728,9 @@ export function CheckoutPage() {
               <dt>Selected method</dt>
               <dd className="font-medium text-slate-900">{method.replace('_', ' ')}</dd>
             </div>
-            <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-base font-bold text-slate-900">
+            <div className="flex items-center justify-between border-t border-[#F0ECE4] pt-3 text-base font-bold text-[#141416]">
               <dt>Booking Total</dt>
-              <dd className="text-indigo-700">{formatCurrency(totalAmount)}</dd>
+              <dd className="tabular-nums text-[#C83E2B]">{formatCurrency(totalAmount)}</dd>
             </div>
           </dl>
         </aside>
