@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as paymentController from '../controllers/payment.controller';
 import { authenticate } from '../middleware/authenticate';
+import { paymentRateLimiter } from '../middleware/rateLimit';
 import { validateBody, validateParams } from '../middleware/validate';
 import {
   confirmPaymentSchema,
@@ -11,6 +12,7 @@ import {
 const router = Router();
 
 router.use(authenticate);
+router.use(paymentRateLimiter);
 
 router.get('/me', paymentController.getMyPayments);
 router.post(
