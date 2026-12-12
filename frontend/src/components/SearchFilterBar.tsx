@@ -48,7 +48,7 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4"
+      className="rounded-xl border border-[#E7E2DA] bg-white p-4 sm:p-5 space-y-4"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="flex-1 min-w-0">
@@ -56,14 +56,14 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
             Search by event name
           </label>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
             <input
               id="search-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Search by event name..."
-              className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full rounded-lg border border-[#D6CFC4] bg-[#FAF8F5] py-2.5 pl-9 pr-3 text-sm text-[#141416] placeholder:text-[#8A837A] focus:border-[#141416] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C83E2B]/20"
             />
           </div>
         </div>
@@ -78,7 +78,7 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
             value={venue}
             onChange={(e) => setVenue(e.target.value)}
             placeholder="Venue..."
-            className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full rounded-lg border border-[#D6CFC4] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#141416] placeholder:text-[#8A837A] focus:border-[#141416] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C83E2B]/20"
           />
         </div>
 
@@ -90,7 +90,7 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
             id="search-category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full rounded-lg border border-[#D6CFC4] bg-[#FAF8F5] px-3 py-2.5 text-sm text-[#141416] focus:border-[#141416] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C83E2B]/20"
           >
             <option value="">All Categories</option>
             {CATEGORIES.map((cat) => (
@@ -105,7 +105,7 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
           <button
             type="button"
             onClick={() => setShowFilters((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6CFC4] bg-white px-3 py-2.5 text-sm font-medium text-[#141416] hover:border-[#141416] whitespace-nowrap"
           >
             <SlidersHorizontal className="h-4 w-4" />
             Filters
@@ -113,7 +113,7 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 lg:flex-none rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors whitespace-nowrap"
+            className="flex-1 lg:flex-none rounded-lg bg-[#C83E2B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#AE3221] disabled:opacity-50 transition-colors whitespace-nowrap"
           >
             Search
           </button>
@@ -122,7 +122,7 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
             onClick={handleClear}
             title="Reset filters"
             aria-label="Reset filters"
-            className="rounded-xl border border-slate-300 p-2.5 text-slate-600 hover:bg-slate-50 shrink-0"
+            className="rounded-lg border border-[#D6CFC4] bg-white p-2.5 text-[#57534E] hover:border-[#141416] shrink-0"
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -130,9 +130,12 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
       </div>
 
       {showFilters ? (
-        <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 border-t border-[#F0ECE4] pt-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label htmlFor="filter-start-date" className="block text-xs font-medium text-slate-600 mb-1">
+            <label
+              htmlFor="filter-start-date"
+              className="block text-xs font-medium text-[#57534E] mb-1"
+            >
               From Date
             </label>
             <input
@@ -140,11 +143,14 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#D6CFC4] bg-[#FAF8F5] px-3 py-2 text-sm text-[#141416] focus:border-[#141416] focus:bg-white focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="filter-end-date" className="block text-xs font-medium text-slate-600 mb-1">
+            <label
+              htmlFor="filter-end-date"
+              className="block text-xs font-medium text-[#57534E] mb-1"
+            >
               To Date
             </label>
             <input
@@ -152,11 +158,14 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#D6CFC4] bg-[#FAF8F5] px-3 py-2 text-sm text-[#141416] focus:border-[#141416] focus:bg-white focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="filter-min-price" className="block text-xs font-medium text-slate-600 mb-1">
+            <label
+              htmlFor="filter-min-price"
+              className="block text-xs font-medium text-[#57534E] mb-1"
+            >
               Min Price (₹)
             </label>
             <input
@@ -167,11 +176,14 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
               placeholder="0"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#D6CFC4] bg-[#FAF8F5] px-3 py-2 text-sm text-[#141416] focus:border-[#141416] focus:bg-white focus:outline-none"
             />
           </div>
           <div>
-            <label htmlFor="filter-max-price" className="block text-xs font-medium text-slate-600 mb-1">
+            <label
+              htmlFor="filter-max-price"
+              className="block text-xs font-medium text-[#57534E] mb-1"
+            >
               Max Price (₹)
             </label>
             <input
@@ -182,7 +194,7 @@ export function SearchFilterBar({ onSearch, onReset, loading = false }: SearchFi
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
               placeholder="5000"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#D6CFC4] bg-[#FAF8F5] px-3 py-2 text-sm text-[#141416] focus:border-[#141416] focus:bg-white focus:outline-none"
             />
           </div>
         </div>
