@@ -49,37 +49,37 @@ export function BookingModal({ event, onClose }: BookingModalProps) {
       aria-modal="true"
       aria-labelledby="booking-modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-xl border border-[#E7E2DA] bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[#C83E2B]">
               {event.eventCode}
             </span>
-            <h3 id="booking-modal-title" className="mt-1 text-xl font-bold text-slate-900">
+            <h3 id="booking-modal-title" className="mt-1 text-xl font-bold text-[#141416]">
               Book Tickets
             </h3>
-            <p className="mt-0.5 text-sm text-slate-600">{event.name}</p>
+            <p className="mt-0.5 text-sm text-[#57534E]">{event.name}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close booking dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-[#78716C] hover:bg-[#FAF8F5] hover:text-[#141416]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-600 space-y-1">
+        <div className="mt-4 rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] p-3.5 text-xs text-[#57534E] space-y-1">
           <p>
-            <span className="font-semibold text-slate-800">Date:</span>{' '}
+            <span className="font-semibold text-[#141416]">Date:</span>{' '}
             {formatEventDate(event.dateTime)}
           </p>
           <p>
-            <span className="font-semibold text-slate-800">Venue:</span> {event.venue}
+            <span className="font-semibold text-[#141416]">Venue:</span> {event.venue}
           </p>
           <p>
-            <span className="font-semibold text-slate-800">Available Seats:</span>{' '}
+            <span className="font-semibold text-[#141416]">Available Seats:</span>{' '}
             {event.availableSeats}
           </p>
         </div>
@@ -93,9 +93,9 @@ export function BookingModal({ event, onClose }: BookingModalProps) {
             onChange={setTicketsInput}
           />
 
-          <div className="flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3">
-            <span className="text-sm font-medium text-indigo-900">Total Price</span>
-            <span className="text-lg font-bold text-indigo-700">
+          <div className="flex items-center justify-between rounded-xl border border-[#E7E2DA] bg-[#FAF8F5] px-4 py-3">
+            <span className="text-sm font-medium text-[#57534E]">Total Price</span>
+            <span className="text-lg font-bold tabular-nums text-[#141416]">
               {formatCurrency(totalPreview)}
             </span>
           </div>
@@ -110,13 +110,13 @@ export function BookingModal({ event, onClose }: BookingModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-[#D6CFC4] bg-white px-4 py-2.5 text-sm font-medium text-[#141416] hover:border-[#141416]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C83E2B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#AE3221] transition-colors"
             >
               <Ticket className="h-4 w-4" />
               Proceed to Checkout
