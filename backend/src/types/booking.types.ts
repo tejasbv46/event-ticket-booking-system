@@ -1,5 +1,6 @@
-import { Booking, BookingStatus, Event } from '@prisma/client';
+import { Booking, BookingStatus, Event, Payment } from '@prisma/client';
 import { EventDto, toEventDto } from './event.types';
+import { PaymentSummaryDto, toPaymentSummaryDto } from './payment.types';
 import { IssuedTicketDto } from './ticket.types';
 
 export interface BookingDto {
@@ -13,10 +14,11 @@ export interface BookingDto {
   cancelledAt: Date | null;
   event?: EventDto;
   issuedTickets?: IssuedTicketDto[];
+  payment?: PaymentSummaryDto | null;
 }
 
 export function toBookingDto(
-  booking: Booking & { event?: Event },
+  booking: Booking & { event?: Event; payment?: Payment | null },
   issuedTickets?: IssuedTicketDto[]
 ): BookingDto {
   return {
@@ -30,5 +32,8 @@ export function toBookingDto(
     cancelledAt: booking.cancelledAt,
     ...(booking.event ? { event: toEventDto(booking.event) } : {}),
     ...(issuedTickets ? { issuedTickets } : {}),
+    ...(booking.payment !== undefined
+      ? { payment: booking.payment ? toPaymentSummaryDto(booking.payment) : null }
+      : {}),
   };
 }

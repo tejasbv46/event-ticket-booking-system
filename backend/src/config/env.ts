@@ -18,6 +18,7 @@ const envSchema = z.object({
   TICKET_REISSUE_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   TICKET_CHECKIN_EARLY_HOURS: z.coerce.number().nonnegative().default(6),
   TICKET_CHECKIN_LATE_HOURS: z.coerce.number().nonnegative().default(24),
+  MOCK_PAYMENT_DELAY_MS: z.coerce.number().int().min(0).max(10_000).default(500),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
