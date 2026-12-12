@@ -16,6 +16,10 @@ A full-stack **Event Ticket Booking System** built using strict **Test-Driven De
   - Admin-only creation, updates, deletion (protected against deleting events with existing bookings), and atomic seat additions (`POST /api/events/:id/add-seats`).
   - Unique `eventCode` enforcement (normalized & indexed in PostgreSQL).
   - Authenticated upcoming-events listing and multi-criteria search (`name`, `venue`, `category`, keyword `q`, date range, and price range).
+- **Simulated Indian Payment Checkout (`Demo Only`)**
+  - Dedicated responsive `/checkout` experience supporting **UPI** (demo QR + `stagepass.demo@okaxis` ID + `GPay` / `PhonePe` / `Paytm` / `BHIM` quick apps with an explicit non-payment-QR warning), **Credit/Debit Card** (client-side formatting & validation strictly stripping raw card numbers, CVV, and expiry before network calls — sending only `cardholderName`, `cardBrand`, and `last4`), and **Net Banking** (popular Indian banks + interactive **Demo Bank Authorization** screen).
+  - Server-controlled mock workflow (`/api/payments/attempts`, `/api/payments/:id/confirm`, `/api/payments/me`, `/api/payments/:id`): never trusts frontend payment status or totals, enforces per-user idempotency keys, validates seats under PostgreSQL `SELECT ... FOR UPDATE`, executes simulated processing delay (`MOCK_PAYMENT_DELAY_MS`), creates the confirmed booking + digital QR tickets atomically on `SUCCESS`, and ensures failed/declined payments leave seats untouched with zero tickets generated.
+  - Updated **My Bookings** (`/bookings`) with Booking ID, payment method, payment status badge, mock transaction reference (`TXN-DEMO-...`), INR amount, digital ticket access, and a **Payment Attempts Log (Simulated)** table.
 - **Transactional Ticket Booking & Cancellation**
   - Whole-number ticket validation (`>= 1`, `<= availableSeats`), past-event booking prevention, and booking-time `totalPrice` snapshots in **INR (`₹`)** using `Decimal(10, 2)` and Indian locale formatting (`en-IN`, `INR`).
   - Concurrent overselling protection using PostgreSQL transactions (`ReadCommitted`) and `SELECT ... FOR UPDATE` row-level locks.
@@ -29,7 +33,7 @@ A full-stack **Event Ticket Booking System** built using strict **Test-Driven De
   - Owner-only **My Digital Tickets** (`/tickets`) view with individual `TKT-...` passes, `QRCodeSVG` rendering, status filters (`ACTIVE`, `USED`, `INVALIDATED`), and rate-limited + audit-logged owner token reissue (`POST /api/tickets/:id/reissue`).
   - Admin-only **QR Verification Scanner** (`/admin/scanner`) using browser camera (`html5-qrcode`) with manual token fallback, configurable check-in window (`6h` before to `24h` after `dateTime`), `SELECT ... FOR UPDATE` concurrency protection against duplicate check-ins, and live **Ticket Verification History** table.
 - **Responsive React 19 SPA**
-  - Dedicated views for Registration, Login, Events Dashboard (bespoke event posters, quick category filter pills, multi-criteria search), Event Details (hero poster banner, metadata card, BookMyShow-style `− 1 +` ticket stepper), My Bookings, My Digital Tickets, Admin Dashboard & Analytics, Admin QR Scanner, and Create/Edit Event form.
+  - Dedicated views for Registration, Login, Events Dashboard (bespoke event posters, quick category filter pills, multi-criteria search), Event Details (hero poster banner, metadata card, BookMyShow-style `− 1 +` ticket stepper), Simulated Indian Checkout (`/checkout`), My Bookings, My Digital Tickets, Admin Dashboard & Analytics, Admin QR Scanner, and Create/Edit Event form.
   - Live total calculation, disabled controls for sold-out or already-started events, confirmation dialogs, toast notifications, loading/empty/error states, and mobile navigation.
 
 ---
@@ -81,11 +85,12 @@ TDD Kata Event Ticket Booking System/
 
 ## Database Schema
 
-Five relational tables with foreign-key restrictions (`onDelete: Restrict` on domain tables) and PostgreSQL `CHECK` constraints (`available_seats >= 0`, `ticket_price >= 0`, `tickets > 0`, `total_price >= 0`):
+Six relational tables with foreign-key restrictions (`onDelete: Restrict` on domain tables) and PostgreSQL `CHECK` constraints (`available_seats >= 0`, `ticket_price >= 0`, `tickets > 0`, `total_price >= 0`, `payments.tickets > 0`, `payments.amount >= 0`):
 
 - **`users`**: `id` (UUID PK), `name`, `email` (unique), `password_hash`, `role` (`USER` | `ADMIN`), `created_at`, `updated_at`
 - **`events`**: `id` (UUID PK), `event_code` (unique), `name`, `venue`, `category`, `date_time`, `ticket_price` (`DECIMAL(10,2)`), `available_seats` (`INT`), `image_url`, `created_at`, `updated_at`
 - **`bookings`**: `id` (UUID PK), `user_id` (FK -> `users.id`), `event_id` (FK -> `events.id`), `tickets`, `total_price` (`DECIMAL(10,2)` snapshot), `status` (`CONFIRMED` | `CANCELLED`), `booked_at`, `cancelled_at`
+- **`payments`**: `id` (UUID PK), `user_id` (FK -> `users.id`), `event_id` (FK -> `events.id`), `booking_id` (nullable unique FK -> `bookings.id`), `tickets`, `amount` (`DECIMAL(10,2)` server-computed), `currency` (`INR`), `method` (`UPI` | `CARD` | `NET_BANKING`), `status` (`PENDING` | `SUCCESS` | `FAILED`), `transaction_ref` (`TXN-DEMO-...`, unique), `idempotency_key` (`@@unique([user_id, idempotency_key])`), `is_simulated` (`true`), `failure_reason`, `processed_at`, `created_at`, `updated_at`
 - **`tickets`**: `id` (UUID PK), `ticket_code` (unique), `booking_id` (FK -> `bookings.id`), `event_id` (FK -> `events.id`), `user_id` (FK -> `users.id`), `token_hash` (unique SHA-256), `status` (`ACTIVE` | `USED` | `INVALIDATED`), `issued_at`, `used_at`, `checked_in_by_id` (FK -> `users.id`), `created_at`, `updated_at`
 - **`audit_logs`**: `id` (UUID PK), `action`, `actor_user_id` (FK -> `users.id`), `entity_type`, `entity_id`, `metadata` (`JSONB`), `created_at`
 
@@ -107,6 +112,10 @@ All `/api/events*` and `/api/bookings*` endpoints require `Authorization: Bearer
 | `DELETE` | `/api/events/:id` | `ADMIN` | Delete an event (rejects with `409` if bookings exist) |
 | `POST` | `/api/events/:id/add-seats` | `ADMIN` | Atomically add seats (`{ "seats": 50 }`) |
 | `POST` | `/api/events/:id/book` | Authenticated | Book tickets atomically (`{ "tickets": 2 }`) using `SELECT ... FOR UPDATE` |
+| `POST` | `/api/payments/attempts` | Authenticated | Create a server-priced simulated payment attempt with idempotency (`UPI` \| `CARD` \| `NET_BANKING`) |
+| `POST` | `/api/payments/:id/confirm` | Payment Owner | Process simulated payment (`SUCCESS` \| `FAILED`), confirm booking & issue QR tickets atomically |
+| `GET` | `/api/payments/me` | Authenticated | List logged-in user's simulated payment attempts & receipts |
+| `GET` | `/api/payments/:id` | Payment Owner | Retrieve a single simulated payment receipt (forbids cross-user access with `403`) |
 | `GET` | `/api/bookings/me` | Authenticated | List logged-in user's bookings with event details |
 | `POST` | `/api/bookings/:id/cancel` | Booking Owner | Cancel confirmed booking before event start & restore seats (rejects `409` if any ticket is `USED`) |
 | `GET` | `/api/tickets/me` | Authenticated | List user's individual digital tickets (omits `tokenHash`) |
@@ -154,6 +163,7 @@ Key variables in `backend/.env`:
 - `DATABASE_URL` & `TEST_DATABASE_URL` (PostgreSQL connection strings)
 - `JWT_SECRET` (minimum 16 characters; use a strong random secret)
 - `CLIENT_ORIGIN` (`http://localhost:5173` for Vite dev server)
+- `MOCK_PAYMENT_DELAY_MS` (simulated checkout processing delay in ms, default `500`)
 - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (used by `prisma/seed.ts`)
 
 ### 3. Backend Setup & Startup
@@ -187,16 +197,16 @@ Frontend runs at `http://localhost:5173`. For production: `npm run build` then `
 Run the full backend suite (real PostgreSQL `event_booking_test`) and frontend suite (`jsdom` + React Testing Library):
 
 ```powershell
-# Backend (93/93 tests passing)
+# Backend (100/100 tests passing)
 cd backend
 npm test
 
-# Frontend (23/23 tests passing)
+# Frontend (25/25 tests passing)
 cd frontend
 npm test
 ```
 
-See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`116/116` total tests passing).
+See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`125/125` total tests passing).
 
 ---
 
@@ -204,8 +214,8 @@ See [TEST_REPORT.md](TEST_REPORT.md) for the complete test matrix (`116/116` tot
 
 Automated via GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) on every push and pull request to `main`:
 
-- **`backend-ci`**: Spins up PostgreSQL 16, runs `npm ci`, generates Prisma Client, applies migrations (`prisma migrate deploy`), compiles TypeScript (`npm run build`), runs all 93 unit + PostgreSQL integration tests, and uploads the `backend-dist` artifact.
-- **`frontend-ci`**: Runs in parallel to install dependencies (`npm ci`), execute all 23 React Testing Library tests, build the Vite production bundle (`npm run build`), and upload the `frontend-dist` artifact.
+- **`backend-ci`**: Spins up PostgreSQL 16, runs `npm ci`, generates Prisma Client, applies migrations (`prisma migrate deploy`), compiles TypeScript (`npm run build`), runs all 100 unit + PostgreSQL integration tests, and uploads the `backend-dist` artifact.
+- **`frontend-ci`**: Runs in parallel to install dependencies (`npm ci`), execute all 25 React Testing Library tests, build the Vite production bundle (`npm run build`), and upload the `frontend-dist` artifact.
 - **`cd-delivery-gate`**: Runs after both CI jobs succeed on `main` to verify both packaged release artifacts (`server.js` and `index.html`) for deployment.
 
 ---
