@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as bookingsApi from '../api/bookings.api';
 import * as eventsApi from '../api/events.api';
+import * as paymentsApi from '../api/payments.api';
 import { renderAppAt } from '../test/testUtils';
 import { BookingItem, EventItem, User } from '../types/models';
 
 vi.mock('../api/events.api');
 vi.mock('../api/bookings.api');
+vi.mock('../api/payments.api');
 
 const regularUser: User = {
   id: 'u-1',
@@ -62,6 +64,7 @@ const sampleEvents: EventItem[] = [
 describe('Events Dashboard, Search, Booking & My Bookings Flows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(paymentsApi.getMyPayments).mockResolvedValue([]);
   });
 
   it('displays upcoming events and disables Book on sold-out and already-started events', async () => {
@@ -111,22 +114,54 @@ describe('Events Dashboard, Search, Booking & My Bookings Flows', () => {
     expect(screen.getByText('Midnight Jazz Night')).toBeInTheDocument();
   });
 
-  it('books tickets from EventCard modal and updates remaining seats', async () => {
+  it('proceeds from EventCard BookingModal into simulated checkout and confirms booking', async () => {
     const user = userEvent.setup();
     vi.mocked(eventsApi.listUpcomingEvents).mockResolvedValue([sampleEvents[0]]);
-
-    const createdBooking: BookingItem = {
-      id: 'b-1',
+    vi.mocked(paymentsApi.createPaymentAttempt).mockResolvedValue({
+      id: 'pay-modal-1',
       userId: regularUser.id,
       eventId: 'e-1',
+      bookingId: null,
       tickets: 3,
-      totalPrice: 2397,
-      status: 'CONFIRMED',
-      bookedAt: new Date().toISOString(),
-      cancelledAt: null,
-      event: sampleEvents[0],
-    };
-    vi.mocked(bookingsApi.bookEventTickets).mockResolvedValue(createdBooking);
+      amount: 2397,
+      currency: 'INR',
+      method: 'UPI',
+      status: 'PENDING',
+      transactionRef: 'TXN-DEMO-MOD001',
+      isSimulated: true,
+      failureReason: null,
+      processedAt: null,
+      createdAt: new Date().toISOString(),
+    });
+    vi.mocked(paymentsApi.confirmMockPayment).mockResolvedValue({
+      payment: {
+        id: 'pay-modal-1',
+        userId: regularUser.id,
+        eventId: 'e-1',
+        bookingId: 'b-1',
+        tickets: 3,
+        amount: 2397,
+        currency: 'INR',
+        method: 'UPI',
+        status: 'SUCCESS',
+        transactionRef: 'TXN-DEMO-MOD001',
+        isSimulated: true,
+        failureReason: null,
+        processedAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      },
+      booking: {
+        id: 'b-1',
+        userId: regularUser.id,
+        eventId: 'e-1',
+        tickets: 3,
+        totalPrice: 2397,
+        status: 'CONFIRMED',
+        bookedAt: new Date().toISOString(),
+        cancelledAt: null,
+        event: sampleEvents[0],
+      },
+    });
 
     renderAppAt(['/events'], regularUser);
     await screen.findByText('Midnight Jazz Night');
@@ -140,13 +175,16 @@ describe('Events Dashboard, Search, Booking & My Bookings Flows', () => {
 
     expect(within(dialog).getByText('₹2,397.00')).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole('button', { name: /confirm booking/i }));
+    await user.click(within(dialog).getByRole('button', { name: /proceed to checkout/i }));
+
+    expect(await screen.findByRole('heading', { name: /simulated indian checkout/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /pay ₹2,397\.00 \(demo\)/i }));
 
     await waitFor(() => {
-      expect(bookingsApi.bookEventTickets).toHaveBeenCalledWith('e-1', 3);
+      expect(paymentsApi.confirmMockPayment).toHaveBeenCalledWith('pay-modal-1', 'AUTO');
     });
 
-    expect(await screen.findByText(/17 seats available/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /booking confirmed!/i })).toBeInTheDocument();
   });
 
   it('lists user bookings and allows cancelling an eligible booking', async () => {
@@ -190,19 +228,53 @@ describe('Events Dashboard, Search, Booking & My Bookings Flows', () => {
     expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument();
   });
 
-  it('loads EventDetailsPage by ID and lets user book tickets directly', async () => {
+  it('loads EventDetailsPage by ID and lets user proceed to simulated checkout', async () => {
     const user = userEvent.setup();
     vi.mocked(eventsApi.listUpcomingEvents).mockResolvedValue([sampleEvents[0]]);
-    vi.mocked(bookingsApi.bookEventTickets).mockResolvedValue({
-      id: 'b-20',
+    vi.mocked(paymentsApi.createPaymentAttempt).mockResolvedValue({
+      id: 'pay-det-1',
       userId: regularUser.id,
       eventId: 'e-1',
+      bookingId: null,
       tickets: 2,
-      totalPrice: 1598,
-      status: 'CONFIRMED',
-      bookedAt: new Date().toISOString(),
-      cancelledAt: null,
-      event: sampleEvents[0],
+      amount: 1598,
+      currency: 'INR',
+      method: 'UPI',
+      status: 'PENDING',
+      transactionRef: 'TXN-DEMO-DET001',
+      isSimulated: true,
+      failureReason: null,
+      processedAt: null,
+      createdAt: new Date().toISOString(),
+    });
+    vi.mocked(paymentsApi.confirmMockPayment).mockResolvedValue({
+      payment: {
+        id: 'pay-det-1',
+        userId: regularUser.id,
+        eventId: 'e-1',
+        bookingId: 'b-20',
+        tickets: 2,
+        amount: 1598,
+        currency: 'INR',
+        method: 'UPI',
+        status: 'SUCCESS',
+        transactionRef: 'TXN-DEMO-DET001',
+        isSimulated: true,
+        failureReason: null,
+        processedAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      },
+      booking: {
+        id: 'b-20',
+        userId: regularUser.id,
+        eventId: 'e-1',
+        tickets: 2,
+        totalPrice: 1598,
+        status: 'CONFIRMED',
+        bookedAt: new Date().toISOString(),
+        cancelledAt: null,
+        event: sampleEvents[0],
+      },
     });
 
     renderAppAt(['/events/e-1'], regularUser);
@@ -214,12 +286,15 @@ describe('Events Dashboard, Search, Booking & My Bookings Flows', () => {
     await user.click(screen.getByRole('button', { name: /decrease seats/i }));
     expect(screen.getByLabelText(/ticket quantity/i)).toHaveValue('2');
     expect(screen.getByText('₹1,598.00')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+    await user.click(screen.getByRole('button', { name: /proceed to checkout/i }));
+
+    expect(await screen.findByRole('heading', { name: /simulated indian checkout/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /pay ₹1,598\.00 \(demo\)/i }));
 
     await waitFor(() => {
-      expect(bookingsApi.bookEventTickets).toHaveBeenCalledWith('e-1', 2);
+      expect(paymentsApi.confirmMockPayment).toHaveBeenCalledWith('pay-det-1', 'AUTO');
     });
-    expect(await screen.findByRole('link', { name: /view my bookings/i })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /view payment & booking history/i })).toBeInTheDocument();
   });
 
   it('renders event posters, filters by quick category pills, and opens EventDetailsPage with poster banner', async () => {
