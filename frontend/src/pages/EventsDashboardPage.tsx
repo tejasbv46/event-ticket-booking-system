@@ -1,5 +1,6 @@
 import { Calendar, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getApiErrorMessage } from '../api/client';
 import { listUpcomingEvents, searchEvents } from '../api/events.api';
 import { BookingModal } from '../components/BookingModal';
@@ -23,18 +24,22 @@ const QUICK_CATEGORIES = [
 
 export function EventsDashboardPage() {
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCategory = searchParams.get('category') ?? '';
+
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
-  const [isFiltered, setIsFiltered] = useState(false);
-  const [activeCategory, setActiveCategory] = useState('');
+  const [isFiltered, setIsFiltered] = useState(Boolean(initialCategory));
+  const [activeCategory, setActiveCategory] = useState(initialCategory);
 
   const loadUpcoming = useCallback(async () => {
     setLoading(true);
     setError(null);
     setIsFiltered(false);
     setActiveCategory('');
+    setSearchParams({}, { replace: true });
     try {
       const data = await listUpcomingEvents();
       setEvents(data);
@@ -43,37 +48,45 @@ export function EventsDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setSearchParams]);
+
+  const handleSearch = useCallback(
+    async (params: SearchEventsParams) => {
+      if (Object.keys(params).length === 0) {
+        await loadUpcoming();
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+      setIsFiltered(true);
+      setActiveCategory(params.category ?? '');
+      try {
+        const data = await searchEvents(params);
+        setEvents(data);
+      } catch (err) {
+        setError(getApiErrorMessage(err, 'Failed to search events.'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loadUpcoming]
+  );
 
   useEffect(() => {
-    void loadUpcoming();
-  }, [loadUpcoming]);
-
-  const handleSearch = async (params: SearchEventsParams) => {
-    if (Object.keys(params).length === 0) {
-      await loadUpcoming();
-      return;
+    if (initialCategory) {
+      void handleSearch({ category: initialCategory });
+    } else {
+      void loadUpcoming();
     }
-
-    setLoading(true);
-    setError(null);
-    setIsFiltered(true);
-    setActiveCategory(params.category ?? '');
-    try {
-      const data = await searchEvents(params);
-      setEvents(data);
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to search events.'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [initialCategory, handleSearch, loadUpcoming]);
 
   const handleQuickCategory = (category: string) => {
     if (!category) {
       void loadUpcoming();
       return;
     }
+    setSearchParams({ category }, { replace: true });
     void handleSearch({ category });
   };
 
@@ -93,27 +106,32 @@ export function EventsDashboardPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <section className="rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 sm:p-8 text-white shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6 animate-stage-enter">
+      <section className="relative overflow-hidden rounded-xl bg-[#121113] p-6 sm:p-8 text-[#FAF8F5]">
+        <img
+          src="/posters/music-carnival.jpg"
+          alt="Live event discovery backdrop"
+          className="absolute inset-0 h-full w-full object-cover opacity-25"
+        />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-xs">
-              <Sparkles className="h-3.5 w-3.5" />
-              Live Upcoming Events
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F5EFE6]">
+              <Sparkles className="h-3.5 w-3.5 text-[#E05A47]" />
+              Live Upcoming Catalog
             </div>
-            <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight">
-              Discover & Book Your Next Experience
+            <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Discover &amp; Book Your Next Experience
             </h1>
-            <p className="mt-1.5 text-sm text-indigo-100 max-w-2xl">
-              Browse upcoming concerts, conferences, sports, and theatre shows with real-time seat
-              availability.
+            <p className="mt-1.5 text-sm text-[#D6CFC4] max-w-2xl">
+              Browse upcoming concerts, stand-up specials, conferences, sports, and theatre shows
+              with locked seat availability and INR pricing.
             </p>
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 backdrop-blur-xs self-start sm:self-center">
-            <Calendar className="h-5 w-5 text-indigo-100" />
+          <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-xs self-start sm:self-center">
+            <Calendar className="h-5 w-5 text-[#E05A47]" />
             <div>
-              <p className="text-xs text-indigo-100">Showing</p>
-              <p className="text-lg font-bold">{events.length} Events</p>
+              <p className="text-[11px] uppercase tracking-wider text-[#D6CFC4]">Showing</p>
+              <p className="text-lg font-bold tabular-nums text-white">{events.length} Events</p>
             </div>
           </div>
         </div>
@@ -129,8 +147,8 @@ export function EventsDashboardPage() {
             onClick={() => handleQuickCategory(cat.value)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               activeCategory === cat.value
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:text-indigo-700'
+                ? 'bg-[#121113] text-[#FAF8F5]'
+                : 'border border-[#D6CFC4] bg-white text-[#57534E] hover:border-[#141416] hover:text-[#141416]'
             }`}
           >
             {cat.label}
@@ -141,12 +159,12 @@ export function EventsDashboardPage() {
       {loading ? (
         <LoadingSpinner label="Loading upcoming events..." />
       ) : error ? (
-        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center">
           <p className="text-sm font-medium text-rose-800">{error}</p>
           <button
             type="button"
             onClick={loadUpcoming}
-            className="mt-3 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700"
+            className="mt-3 rounded-lg bg-[#C83E2B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#AE3221]"
           >
             Try Again
           </button>
@@ -164,7 +182,7 @@ export function EventsDashboardPage() {
               <button
                 type="button"
                 onClick={loadUpcoming}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="rounded-lg bg-[#C83E2B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#AE3221]"
               >
                 Show All Upcoming Events
               </button>
@@ -172,7 +190,7 @@ export function EventsDashboardPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {events.map((event) => (
             <EventCard key={event.id} event={event} onBookClick={setSelectedEvent} />
           ))}
