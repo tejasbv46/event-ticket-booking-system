@@ -50,10 +50,10 @@ export function TicketQuantityStepper({
       </div>
 
       <div
-        className={`inline-flex w-full items-center justify-between rounded-xl border px-1.5 py-1 transition-colors ${
+        className={`inline-flex w-full items-center justify-between rounded-lg border px-1.5 py-1 transition-colors ${
           disabled
-            ? 'border-slate-200 bg-slate-100'
-            : 'border-indigo-300 bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20'
+            ? 'border-[#E7E2DA] bg-[#FAF8F5]'
+            : 'border-[#D6CFC4] bg-white focus-within:border-[#141416] focus-within:ring-2 focus-within:ring-[#C83E2B]/20'
         }`}
       >
         <button
@@ -61,7 +61,7 @@ export function TicketQuantityStepper({
           onClick={handleDecrement}
           disabled={disabled || current <= min}
           aria-label="Decrease seats"
-          className="flex h-9 w-10 items-center justify-center rounded-lg text-indigo-600 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent transition-colors"
+          className="flex h-9 w-10 items-center justify-center rounded-md text-[#C83E2B] hover:bg-[#FAF8F5] disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent transition-colors"
         >
           <Minus className="h-4 w-4 stroke-[2.5]" />
         </button>
