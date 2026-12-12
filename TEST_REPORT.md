@@ -4,15 +4,15 @@
 
 | Suite | Runner | Test Files | Total Tests | Passed | Failed |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Backend (Unit + Integration) | Vitest + Supertest (PostgreSQL 18) | 19 | 100 | 100 | 0 |
-| Frontend (Component + Flow) | Vitest + React Testing Library (`jsdom`) | 8 | 25 | 25 | 0 |
-| **Total** | **Vitest** | **27** | **125** | **125** | **0** |
+| Backend (Unit + Integration) | Vitest + Supertest (PostgreSQL 18) | 20 | 103 | 103 | 0 |
+| Frontend (Component + Flow) | Vitest + React Testing Library (`jsdom`) | 9 | 27 | 27 | 0 |
+| **Total** | **Vitest** | **29** | **130** | **130** | **0** |
 
 All tests execute without skipped or relaxed assertions. Backend integration tests run sequentially against a dedicated PostgreSQL test database (`event_booking_test`) reset between test cases.
 
 ---
 
-## Backend Test Suite (`100/100` Passed)
+## Backend Test Suite (`103/103` Passed)
 
 Command:
 
@@ -42,10 +42,11 @@ npm test
 | `tests/integration/tickets.generation.test.ts` | Individual QR ticket generation, SHA-256 `tokenHash`-only storage, mid-transaction rollback, cancellation ticket invalidation, `409` cancel block when `USED`, user-isolated `GET /api/tickets/me`, owner-only reissue + `AuditLog` + `409` for `USED`/`INVALIDATED` + `429` rate limiting | 8 | Passed |
 | `tests/integration/admin.tickets.verify.test.ts` | `POST /api/admin/tickets/verify` & `GET /api/admin/tickets/history`, `ADMIN` RBAC, `SUCCESS` (`200`), `ALREADY_USED` (`409`), `CANCELLED` (`409`), `NOT_FOUND` (`404`), reissued old-token rejection, configurable `6h`-before to `24h`-after window, 5-way concurrent scan protection, check-in history + `AuditLog` | 6 | Passed |
 | `tests/integration/payments.checkout.test.ts` | `POST /api/payments/attempts`, `POST /api/payments/:id/confirm`, `GET /api/payments/me`, `GET /api/payments/:id`: UPI/Card/Net Banking mock payments, failed decline (`402`) leaving seats & tickets untouched, duplicate/idempotent submission protection, concurrent insufficient seats (`409`), strict non-persistence of raw card/CVV/client flags, `401`/`403` isolation, full mid-transaction rollback on ticket error | 7 | Passed |
+| `tests/integration/security.headers-ratelimit.test.ts` | `helmet` security headers (`X-Content-Type-Options`, `X-Frame-Options`, `X-Powered-By` omission), IP rate limiting (`429`) on `/api/auth/login` & `/api/auth/register`, and user-isolated rate limiting (`429`) on `/api/payments/*` | 3 | Passed |
 
 ---
 
-## Frontend Test Suite (`25/25` Passed)
+## Frontend Test Suite (`27/27` Passed)
 
 Command:
 
@@ -64,6 +65,7 @@ npm test
 | `src/__tests__/digitalTickets.test.tsx` | Individual ticket cards on `/tickets`, `ACTIVE`/`USED` status display, owner QR pass reissue, caching issued QR tokens from booking | 2 | Passed |
 | `src/__tests__/adminScanner.test.tsx` | `/admin/scanner` `ADMIN` route guard, manual token verification, camera scan & error handling, `ALREADY_USED` alert, live check-in history table | 2 | Passed |
 | `src/__tests__/paymentCheckout.test.tsx` | `/checkout` demo disclaimer, INR totals, UPI QR warning & handle validation, Card client-side validation stripping raw PAN/CVV from payload, Net Banking `Demo Bank Authorization` failure flow, `MyBookingsPage` payment receipts & `Payment Attempts Log (Simulated)` | 2 | Passed |
+| `src/__tests__/homePage.test.tsx` | `/` editorial homepage (Announcement bar, Nav links, Hero search, clearly labeled Sample Preview showcase in INR, Categories, Trending, How It Works, Sample Testimonials, accessible FAQ accordion, Footer) and live `GET /api/events` switching when authenticated | 2 | Passed |
 
 ---
 
