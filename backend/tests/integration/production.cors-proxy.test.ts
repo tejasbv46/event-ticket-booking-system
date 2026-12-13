@@ -2,6 +2,7 @@ import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app';
 import { parseAllowedOrigins } from '../../src/config/env';
+import serverlessApp from '../../src/index';
 import { resetTestDatabase } from '../helpers/db';
 
 describe('Production CORS & Express Trust Proxy Configuration', () => {
@@ -57,5 +58,12 @@ describe('Production CORS & Express Trust Proxy Configuration', () => {
       .send({ email: 'bad-email', password: '' });
 
     expect(res.status).toBe(400);
+  });
+
+  it('exports default Express app from src/index.ts for serverless platforms', async () => {
+    const res = await request(serverlessApp).get('/api/health');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
   });
 });
