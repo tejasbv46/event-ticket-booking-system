@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express, { Request, Response } from 'express';
 import helmet from 'helmet';
-import { env } from './config/env';
+import { env, parseAllowedOrigins } from './config/env';
 import { prisma } from './config/prisma';
 import { errorHandler } from './middleware/errorHandler';
 import { adminRoutes } from './routes/admin.routes';
@@ -11,13 +11,28 @@ import { eventRoutes } from './routes/event.routes';
 import { paymentRoutes } from './routes/payment.routes';
 import { ticketRoutes } from './routes/ticket.routes';
 
-export function createApp() {
+export interface CreateAppOptions {
+  clientOrigin?: string;
+}
+
+export function createApp(options?: CreateAppOptions) {
   const app = express();
+  const allowedOrigins = parseAllowedOrigins(options?.clientOrigin ?? env.CLIENT_ORIGIN);
+
+  // Trust the first reverse-proxy hop (Render/Vercel/Nginx) so req.ip and rate limiters stay accurate.
+  app.set('trust proxy', 1);
 
   app.use(helmet());
   app.use(
     cors({
-      origin: env.CLIENT_ORIGIN,
+      origin(requestOrigin, callback) {
+        if (!requestOrigin) {
+          callback(null, true);
+          return;
+        }
+        const normalizedOrigin = requestOrigin.trim().replace(/\/+$/, '');
+        callback(null, allowedOrigins.includes(normalizedOrigin));
+      },
       credentials: true,
     })
   );
