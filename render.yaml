@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: stagepass-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5000"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: ADMIN_NAME
+        value: Event Admin
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: MOCK_PAYMENT_DELAY_MS
+        value: "500"
+      - key: TICKET_CHECKIN_EARLY_HOURS
+        value: "6"
+      - key: TICKET_CHECKIN_LATE_HOURS
+        value: "24"
+      - key: AUTH_RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: AUTH_RATE_LIMIT_MAX
+        value: "20"
+      - key: PAYMENT_RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: PAYMENT_RATE_LIMIT_MAX
+        value: "30"
+      - key: TICKET_REISSUE_RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: TICKET_REISSUE_RATE_LIMIT_MAX
+        value: "10"
