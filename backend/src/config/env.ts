@@ -28,6 +28,17 @@ const envSchema = z.object({
 export type EnvConfig = z.infer<typeof envSchema>;
 
 /**
+ * Splits a comma-separated CLIENT_ORIGIN list into normalized origin URLs,
+ * trimming whitespace, removing trailing slashes, and ignoring wildcards.
+ */
+export function parseAllowedOrigins(rawOrigin: string): string[] {
+  return rawOrigin
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter((origin) => origin.length > 0 && origin !== '*');
+}
+
+/**
  * Parses and validates environment variables. Throws on missing or invalid values
  * so misconfiguration fails fast at startup rather than mid-request.
  */
