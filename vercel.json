@@ -4,11 +4,15 @@
   "buildCommand": "bash scripts/vercel-build.sh",
   "outputDirectory": "frontend/dist",
   "functions": {
-    "api/[...path].js": {
+    "api/index.js": {
       "includeFiles": "backend/node_modules/.prisma/client/**"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__vercel_path=$1"
+    },
     {
       "source": "/((?!api/|assets/|posters/|favicon\\.ico).*)",
       "destination": "/index.html"
